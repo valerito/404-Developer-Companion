@@ -135,12 +135,16 @@ partial class Companion : ApplicationContext {
     }
     void ClosePort() {
         if(port!=null) {try {port.Dispose();}catch{} port=null;}
+        progress=null;
+        if(planBoot!=null)PlanResult("Se perdió la conexión. Comprueba el estado al reconectar.",false);
         desktop.Connected(false);
         if(sessions!=null)sessions.Enable(false);
         ready=false; boardV2=false; buffer="";lock(gate){enabled=false;}
         Finish(shown,"");
     }
     void Tick() {
+        if(planBoot!=null && DateTime.UtcNow>=deadline)
+            PlanResult("Sin confirmación. Revisa el menú antes de reiniciar.",false);
         if(ticks++%60==0) CheckSite();
         if(chosen=="" && autoFind && ticks%5==1)chosen=Integrations.FindPort();
         if(chosen=="") return;
@@ -250,6 +254,7 @@ partial class Companion : ApplicationContext {
                 if(Integrations.Prompt(false,out codex,out claude,out usage,out observe))
                     Integrations.Connect(Installed,codex,claude,usage);
             });
+            ProgressMenu(menu);
             menu.Items.Add("Buscar a Null por USB",null,(o,args)=>{
                 ClosePort();autoFind=true;chosen=Integrations.FindPort();
                 icon.Text="404 | Buscando a Null";
@@ -269,7 +274,7 @@ partial class Companion : ApplicationContext {
     }
     [STAThread] static int Main(string[] args) {
         if(args.Length==1 && args[0]=="--test")
-            return Decision("")=="" && Decision("allow").Contains("allow") && Decision("deny").Contains("deny") && !ValidPress("BTN other allow","current") && ValidPress("BTN current deny","current") && DesktopAlerts.Test() && Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
+            return ProgressTests() && Decision("")=="" && Decision("allow").Contains("allow") && Decision("deny").Contains("deny") && !ValidPress("BTN other allow","current") && ValidPress("BTN current deny","current") && DesktopAlerts.Test() && Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
                 Usage(Json.DeserializeObject("{\"context_window\":{\"total_input_tokens\":123},\"rate_limits\":{\"five_hour\":{\"used_percentage\":40}}}")).SequenceEqual(new[]{123,-1,40}) ? 0 : 1;
         Directory.CreateDirectory(Root);
         if(args.Length>0) {

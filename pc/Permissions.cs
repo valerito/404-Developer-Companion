@@ -167,6 +167,7 @@ partial class Companion {
         int n;
         while((n=buffer.IndexOf('\n'))>=0){
             string msg=buffer.Substring(0,n).TrimEnd('\r');buffer=buffer.Substring(n+1);
+            if(msg.StartsWith("SAVE1 ",StringComparison.Ordinal))SaveReceived(msg);
             if(msg=="NULL404/1")ready=true;
             if(msg=="NULL404/BUTTON2")boardV2=true;
             if(shown!=null && popup!=null && popup.Visible && popup.WindowState!=FormWindowState.Minimized &&

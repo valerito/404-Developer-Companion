@@ -73,22 +73,23 @@ void routes(){
   web.on("/api/settings",HTTP_POST,[]{
     if(!allowed())return;
     brightness=constrain(web.arg("light").toInt(),5L,50L);
-    prefs.putInt("light",brightness);ledcWrite(22,brightness*255/100);
+    if(!saveProgress()){web.send(500,"text/plain","No se guardo el brillo");return;}
+    ledcWrite(22,brightness*255/100);
     web.send(200,"text/plain","OK");
   });
-  web.on("/api/coffee",HTTP_POST,[]{if(allowed()){coffee();web.send(200,"text/plain","OK");}});
-  web.on("/api/replay",HTTP_POST,[]{if(allowed()){
-    prefs.putBool("welcomed",false);web.send(200,"text/plain","OK");
+  web.on("/api/coffee",HTTP_POST,[]{if(allowed()){
+    bool ok=coffee();web.send(ok?200:500,"text/plain",ok?"OK":"No se guardo el cafe");
   }});
   web.on("/api/gallery",HTTP_POST,[]{
     if(!allowed())return;
     bool ok=sd && validUpload;
     validUpload=false;
     if(ok){
-      bool slot=!prefs.getBool("slot",false);
+      bool slot=!game.slot;
       const char* dest=slot?"/null1.rgb":"/null0.rgb";
       if(SD.exists(dest))SD.remove(dest);
-      ok=SD.rename("/null.tmp",dest) && prefs.putBool("slot",slot);
+      ok=SD.rename("/null.tmp",dest);
+      if(ok){game.slot=slot;ok=saveProgress();if(!ok)game.slot=!slot;}
       if(ok)page=GALLERY;
     }
     web.send(ok?200:400,"text/plain",ok?"OK":"Revisa la microSD y el formato");

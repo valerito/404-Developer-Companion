@@ -9,7 +9,6 @@
 
 Adafruit_ST7789 lcd(&SPI,14,15,21);
 GFXcanvas16 screen(160,86);
-Preferences prefs;
 WebServer web(80);
 const uint16_t BG=0x1085, PANEL=0x2129, WHITE=0xf79e, MINT=0x67d7, LILAC=0xb47f,
  GOLD=0xfe68, RED=0xfb0d, DARK=0x0842, BLUE=0x5d1f, MUTED=0x94d6;
@@ -21,9 +20,10 @@ String activity="off";
 int experience=0;
 uint32_t awardAt=0, activityTime=0, lastSample=0;
 bool reward=false;
+bool saveProgress();
 void gainXP(int amount){
   int value=min(9999,experience+amount);
-  if(value!=experience){experience=value;prefs.putInt("xp",experience);}
+  if(value!=experience){experience=value;saveProgress();}
 }
 String codex="idle", claude="idle", pcTime="--:--", line, note, pass, ssid;
 bool cxQuestion=false;
@@ -33,9 +33,11 @@ bool focusing=false, rolling=false;
 const char* actions[]={"Culpa al backend","Lee el error","Pide otro cafe","Prueba con flexbox","Un console.log mas","Borra node_modules","Pregunta a Null","Hoy no hay deploy"};
 int decision=0;
 void say(String s) { note=s.substring(0,25);noteAt=millis(); }
-void coffee() {
-  coffees=min(coffees+1,9999); prefs.putInt("cups",coffees);
-  say(coffees%2 ? "Cafe HTTP 418, gracias." : "Ahora si compilo.");
+#include "storage.h"
+bool coffee() {
+  coffees=min(coffees+1,9999);
+  if(!saveProgress())return false;
+  say(coffees%2 ? "Cafe HTTP 418, gracias." : "Ahora si compilo.");return true;
 }
 void act() {
   switch(page) {
@@ -49,15 +51,22 @@ void act() {
 void parseLine(){
   JsonDocument d;
   if(deserializeJson(d,line))return;
+  if(d["planReset"].is<int>() && d["boot"].is<const char*>()){
+    planReset(d["boot"].as<const char*>(),d["planReset"].as<int>());return;
+  }
   if(d["ask"].is<const char*>()){readAlert(d);return;}
   if(d["v"]!=1 || !d["cpu"].is<int>() || !d["ram"].is<int>())return;
   cpu=constrain(d["cpu"].as<int>(),0,100); ram=constrain(d["ram"].as<int>(),0,100);
   site=d["site"]|-1;
   int total=max(0,d["commits"]|0);
-  if(online && total>commits){
-    gainXP(5);reward=true;awardAt=now;say("Commit! +5 XP");
+  if(game.lastTotal!=(uint32_t)total){
+    bool earned=countCommits(game,total);
+    commits=game.commits;
+    if(earned && online){
+      experience=min(9999,experience+5);reward=true;awardAt=now;say("Commit! +5 XP");
+    }
+    saveProgress();
   }
-  commits=total;
   String next=d["activity"]|"off";
   if(online && now-lastSample<=3000 && (activity=="code" || activity=="shell")){
     activityTime+=now-lastSample;
@@ -74,7 +83,7 @@ void parseLine(){
 }
 void usb(){
   static uint32_t hello=0;
-  if(now-hello>=1000 && Serial) {Serial.print("NULL404/1\nNULL404/BUTTON2\n");hello=now;}
+  if(now-hello>=1000 && Serial) {Serial.print("NULL404/1\nNULL404/BUTTON2\n");progressStatus();hello=now;}
   for(int n=0;n<512 && Serial.available();n++){
     char ch=Serial.read();
     if(ch=='\n'){parseLine();line="";}
@@ -130,11 +139,8 @@ void setup(){
   pinMode(9,INPUT_PULLUP);pinMode(4,OUTPUT);digitalWrite(4,HIGH);
   pinMode(14,OUTPUT);digitalWrite(14,HIGH);
   Serial.begin(115200);
-  prefs.begin("null404",false);
-  intro=!prefs.getBool("welcomed",false);
-  experience=prefs.getInt("xp",0);
-  coffees=prefs.getInt("cups",0);sessions=prefs.getInt("focus",0);
-  brightness=prefs.getInt("light",35);
+  loadProgress();
+  WiFi.persistent(false);
   SPI.begin(7,5,6,-1);
   sd=SD.begin(4,SPI,10000000);
   lcd.init(172,320,SPI_MODE0);lcd.setRotation(1);lcd.setSPISpeed(40000000);
@@ -149,7 +155,7 @@ void loop(){
     if(millis()-lastWeb>600000){stopAP();page=PET;}
   }
   if(focusing && now-focusAt>=1500000){
-    focusing=false;gainXP(10);sessions++;prefs.putInt("focus",sessions);page=PET;say("25 min! A estirar.");
+    focusing=false;experience=min(9999,experience+10);sessions++;saveProgress();page=PET;say("25 min! A estirar.");
   }
   if(rolling){decision=(now/80)%8;if(now-rollAt>1300){rolling=false;decision=esp_random()%8;}}
   static uint32_t lastDraw=0;

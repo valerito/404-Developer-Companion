@@ -10,7 +10,7 @@ a,button{display:inline-block;font: bold 15px system-ui;background:#7df2cc;color
 p,details{color:#cac5df;font-size:14px}code{overflow-wrap:anywhere;font-size:12px}details{margin-top:12px}
 input{max-width:100%;accent-color:#7df2cc}canvas{display:block;width:100%;max-width:320px;image-rendering:pixelated;background:#10101c;margin:12px auto}
 output{position:sticky;bottom:10px;display:block;background:#b9a2ff;color:#181229;border-radius:10px;padding:10px 16px}
-button:disabled{opacity:.5}#again{background:#c9b9ff}svg{width:90px;flex-shrink:0}
+button:disabled{opacity:.5}svg{width:90px;flex-shrink:0}
 </style>
 <header><div><small>404 / DEVELOPER COMPANION</small><h1>Hola, soy Null.</h1><span id="status">Conectando…</span></div>
 <svg viewBox="0 0 16 15" shape-rendering="crispEdges" aria-label="Null"><path fill="#b9a2ff" d="M1 1h2v1h2v1h6V2h2V1h2v10h-2v3H3v-3H1z"/><path fill="#211e34" d="M2 3h2v1h8V3h2v7h-2v3H4v-3H2z"/><path fill="#7df2cc" d="M4 6h2v2H4zm6 0h2v2h-2z"/><path fill="#f3a5bb" d="M7 8h2v1H7z"/></svg></header>
@@ -25,7 +25,7 @@ button:disabled{opacity:.5}#again{background:#c9b9ff}svg{width:90px;flex-shrink:
 <input type="file" id="file" accept="image/gif,image/jpeg,image/png,image/webp"><img alt="" id="source" width="1" height="1">
 <canvas width="160" height="86" id="preview"></canvas>
 <button id="send" disabled>Enviar escena</button></section>
-<section><h2>04 / Amigo invisible</h2><p>Repite el diagnóstico de programador y el nacimiento de Null la próxima vez que enciendas la placa. Conserva los logros.</p><button id="again">Preparar la sorpresa</button></section>
+<section><h2>04 / Amigo invisible</h2><p>Para empezar de cero con la presentación, conecta Null por USB y abre el menú del gato en Windows. Elige <b>Borrar progreso al reiniciar…</b> y confirma. Puedes cancelarlo desde ese menú antes de reiniciar.</p></section>
 <output id="msg">Pulsa BOOT en la placa para cerrar esta red.</output>
 <script src="omggif.js"></script><script src="gif.js"></script><script>
 const $=id=>document.getElementById(id), ctx=$('preview').getContext('2d'), img=$('source')
@@ -50,7 +50,6 @@ function action(id,fn){
 $('light').oninput=()=>$('level').textContent=$('light').value+' %'
 action('save',async()=>{await api('settings',new URLSearchParams({light:$('light').value}));$('msg').textContent='Brillo guardado.'})
 action('coffee',async()=>{await api('coffee','1');await refresh();$('msg').textContent='¡Gracias por el café!'})
-action('again',async()=>{await api('replay','1');$('msg').textContent='Listo. Desenchufa la placa antes de regalarla.'})
 function draw(src=img){
  const k=Math.max(160/(src.naturalWidth||src.width),86/(src.naturalHeight||src.height)),w=(src.naturalWidth||src.width)*k,h=(src.naturalHeight||src.height)*k
  ctx.fillStyle='#10101c';ctx.fillRect(0,0,160,86);ctx.drawImage(src,(160-w)/2,(86-h)/2,w,h)

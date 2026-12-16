@@ -1,10 +1,10 @@
 # 404 — Developer Companion
 
-**Null, un gato de escritorio para quien solo iba a cambiar un color.** Versión Devagotchi para la Waveshare ESP32-C6-LCD-1.47 y Windows 10/11 con .NET Framework 4.8. El primer arranque dura unos 20 segundos. El diagnóstico de CSS, el porcentaje de IA y la descarga de un becario son una broma dibujada en la pantalla. No se analiza el PC.
+**Null, un gato de escritorio para quien solo iba a cambiar un color.** Versión Devagotchi para la Waveshare ESP32-C6-LCD-1.47 y Windows 10/11 con .NET Framework 4.8. La presentación del primer arranque dura 28 segundos. Las siete comprobaciones aparecen cada dos segundos y la lista queda completa algo más de tres segundos. El diagnóstico de CSS, el porcentaje de IA y la descarga de un becario son una broma dibujada en la pantalla. No se analiza el PC.
 
 ## Actualizar una placa con 404
 
-Cierra 404 con **Salir** en la bandeja. Si tienes una versión anterior de este repositorio, usa la imagen de aplicación a partir de **0x10000**. Así se conservan el primer arranque, brillo, cafés y Pomodoros de la partición NVS. No borres la flash. Comprueba el COM y sustituye COM7 por el tuyo.
+Cierra 404 con **Salir** en la bandeja. Si tienes una versión anterior de este repositorio, usa la imagen de aplicación a partir de **0x10000**. Así se conservan los datos de la placa y la marca del primer arranque. No borres la flash. Comprueba el COM y sustituye COM7 por el tuyo.
 
 ```powershell
 python -m esptool --chip esp32c6 --port COM7 write-flash 0x10000 dist/Null404-app.bin
@@ -31,7 +31,7 @@ Deja el dispositivo en **NULL**. Windows envía una categoría por segundo y Nul
 
 Se reconoce la aplicación en primer plano por su proceso y se consulta el tiempo desde la última interacción. Se trata de una aproximación. Si estás leyendo en un editor, Null empieza tecleando. No registra teclas, títulos de ventanas, URLs ni contenido. No identifica qué web tienes abierta ni si Spotify reproduce música en segundo plano. Los estados de agentes en segundo plano y los commits requieren los hooks opcionales de abajo.
 
-Un minuto acumulado en editor o terminal suma 1 XP. Un incremento del contador de commits durante la conexión suma 5 XP y un Pomodoro terminado suma 10 XP. Cada 20 XP se sube un nivel. El progreso se conserva en NVS. Los rangos de LOGROS son Becario, Junior, Senior y Arquitecto. Null reacciona al café, las tareas terminadas, los permisos pendientes, los horarios nocturnos, la CPU al 85 % y la RAM al 90 %.
+Un minuto acumulado en editor o terminal suma 1 XP. Un incremento del contador de commits durante la conexión suma 5 XP y un Pomodoro terminado suma 10 XP. Cada 20 XP se sube un nivel. La placa guarda el progreso en la flash interna y verifica cada escritura. Los rangos de LOGROS son Becario, Junior, Senior y Arquitecto. Null reacciona al café, las tareas terminadas, los permisos pendientes, los horarios nocturnos, la CPU al 85 % y la RAM al 90 %.
 
 ## Preparar el regalo
 
@@ -47,8 +47,16 @@ python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 dist/Null404.bin
 
 La imagen combinada empieza en **0x0**. Incluye arranque, particiones y aplicación. Si no entra en modo descarga, mantén BOOT, pulsa y suelta RESET y suelta BOOT. Al terminar pulsa RESET sin mantener BOOT.
 
-5. Prueba las pantallas y el panel WiFi. Justo antes de regalarlo, abre el panel y elige **Preparar la sorpresa**. Espera al mensaje de confirmación y desconecta la placa. El siguiente encendido repetirá el nacimiento de Null. El ajuste se guarda en NVS.
-6. Si lo regalas con una tarjeta, basta con indicar «Enchúfame, espera 20 segundos y sigue la pantalla. Mantén BOOT cuatro segundos para recuperar la WiFi».
+5. Prueba las pantallas. Justo antes de regalarlo, con 404 abierto en Windows y la placa conectada por USB, haz clic derecho en el gato, elige **Borrar progreso al reiniciar…** y confirma con **Sí**. Espera a que el menú muestre **Borrado pendiente al reiniciar** y desconecta la placa. Si cambias de opinión, elige **Cancelar borrado…** antes del próximo arranque y espera la confirmación. El aviso se mantiene en la placa aunque cierres 404.
+6. Puedes incluir una nota con el regalo. «Enchúfame, espera medio minuto y sigue la pantalla. Mantén BOOT cuatro segundos para recuperar la WiFi».
+
+## Guardado y reinicio
+
+En un arranque normal, Null va directamente a la mascota. El menú del gato en Windows muestra los contadores comunicados por la placa. Si aparece **Error al guardar**, no des por guardados los cambios. La aplicación solo confirma la programación del borrado cuando la placa la ha verificado. El panel WiFi ya no puede rearmar la presentación.
+
+El borrado se aplica una sola vez en el siguiente arranque de la placa, incluso si se pulsa RESET. Se reinician cafés, Pomodoros, XP, nivel y commits mostrados. El brillo vuelve al 35 %. Se mantienen la galería de la microSD, la instalación y las preferencias de Windows. La primera conexión tras el borrado toma el contador del PC como referencia para que los commits antiguos no vuelvan a sumar. La presentación queda marcada como vista al comenzar, incluso si se corta la alimentación durante la animación.
+
+La primera actualización recupera los valores disponibles de la antigua NVS. En la distribución Huge APP de 4 MB, 404 reserva los primeros 64 KiB de la partición de datos `spiffs` para el progreso. No monta un sistema de archivos en ella. Solo inicia el registro sobre una partición vacía o con guardados de 404 reconocidos. Rota registros con suma de comprobación y conserva versiones previas. El reinicio es lógico y no borra físicamente toda la memoria. No formatees ni subas una imagen SPIFFS a esta partición.
 
 ## Primera conexión
 
@@ -137,7 +145,7 @@ Reinicia los clientes tras configurar los hooks. Los comandos de evento reciben 
 
 ## Panel y galería
 
-La red temporal permite cambiar el brillo entre el 5 % y el 50 %, dar café, rearmar la broma y enviar una foto o GIF. Se limita el brillo siguiendo la [recomendación de Waveshare](https://docs.waveshare.com/ESP32-C6-LCD-1.47). El panel convierte en el navegador la imagen a 160 × 86, recorta por el centro y duplica los píxeles en pantalla. El límite es una escena de hasta 60 fotogramas a 10 fps. Para GIF se admiten hasta 16 MB y 4 megapíxeles por fotograma. Usa una tarjeta con al menos 4 MB libres. Se reservan los nombres null.tmp, null0.rgb y null1.rgb en la raíz.
+La red temporal permite cambiar el brillo entre el 5 % y el 50 %, dar café y enviar una foto o GIF. Se limita el brillo siguiendo la [recomendación de Waveshare](https://docs.waveshare.com/ESP32-C6-LCD-1.47). El panel convierte en el navegador la imagen a 160 × 86, recorta por el centro y duplica los píxeles en pantalla. El límite es una escena de hasta 60 fotogramas a 10 fps. Para GIF se admiten hasta 16 MB y 4 megapíxeles por fotograma. Usa una tarjeta con al menos 4 MB libres. Se reservan los nombres null.tmp, null0.rgb y null1.rgb en la raíz.
 
 La API solo está disponible durante la WiFi temporal. Usa la cabecera `X-Null: 404` para las llamadas de control. La clave WiFi es la barrera de acceso. El panel no se publica en la red de la oficina.
 
@@ -145,7 +153,6 @@ La API solo está disponible durante la WiFi temporal. Usa la cabecera `X-Null: 
 curl -H "X-Null: 404" http://192.168.4.1/api/status
 curl -H "X-Null: 404" -d "light=25" http://192.168.4.1/api/settings
 curl -H "X-Null: 404" -d "1" http://192.168.4.1/api/coffee
-curl -H "X-Null: 404" -d "1" http://192.168.4.1/api/replay
 ```
 
 ## Compilar y probar
@@ -165,5 +172,7 @@ python tests/check.py
 El script compila por separado la aplicación de bandeja, el desinstalador y el instalador. Comprueba en una carpeta temporal la instalación, la activación y desactivación del inicio automático y la retirada de los accesos. Incorpora el panel y el instalador con ambos ejecutables en `assets.h` y compila para ESP32C6 Dev Module con USB CDC activo y partición Huge APP. Para usar Arduino IDE, ejecuta primero `.\tools\build.ps1 -AssetsOnly` y abre `firmware/Null404/Null404.ino` con las mismas opciones. El panel incorpora [omggif 1.0.10](https://github.com/deanm/omggif) con su licencia incluida en web/omggif.js.
 
 Las pruebas de Codex usan registros sintéticos e incluyen preguntas asíncronas, permisos, respuestas de otras herramientas, lectura parcial, interrupciones y caducidad. Para empaquetar una copia ya compilada, colócala en `build/Null404.exe`, ejecuta `tools/build-uninstaller.ps1` y luego `tools/build-installer.ps1`.
+
+La prueba independiente `tests/progress.cpp` se compila con C++11 o posterior. Simula reinicios, cancelación, pérdida de alimentación, rotación y recuperación sin utilizar el ESP32.
 
 Las pruebas de archivos verifican el chip, los hashes y checksums del arranque y la aplicación, la presencia del EXE exacto y el resumen del panel. Para validar físicamente comprueba orientación y colores del LCD, LED RGB, botón, conexión y reconexión USB, descarga con y sin tarjeta, reproducción de GIF y segundo arranque. Comprueba también los cambios entre editor, navegador, reposo y bloqueo de Windows.

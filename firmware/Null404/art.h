@@ -51,29 +51,29 @@ void robot(int x,int y,String state,uint16_t c){
 #include "pet.h"
 void welcome(){
   uint32_t t=now-startIntro;
-  if(t<7800){
+  if(t<16000){
     label(5,5,"404 / DIAGNOSTICO",MINT);
     const char* lines[]={"> Detectando programador","> JavaScript       OK","> CSS         WARNING","> IA              98%","> Natural          2%","> Claude     CRITICAL","> Bajando becario..."};
-    for(int i=0;i<7;i++)if(t>450+i*980)label(5,17+i*9,lines[i],i==5?RED:i==2?GOLD:WHITE);
-    bar(5,81,150,t*100/7800,MINT);
-  }else if(t<10400){
-    int x=80+(t>9000?(int)(now/90%5)-2:0);
+    for(int i=0;i<7;i++)if(t>600+i*2000)label(5,17+i*9,lines[i],i==5?RED:i==2?GOLD:WHITE);
+    bar(5,81,150,t*100/16000,MINT);
+  }else if(t<18600){
+    int x=80+(t>17200?(int)(now/90%5)-2:0);
     screen.fillCircle(x,41,17,WHITE);screen.fillCircle(x,33,14,WHITE);
-    if(t>8700)for(int i=0;i<16;i++)box(x-15+i*2,36+abs(i%6-3)*2,3,3,BG);
+    if(t>16900)for(int i=0;i<16;i++)box(x-15+i*2,36+abs(i%6-3)*2,3,3,BG);
     center(68,"Instalando becario...",GOLD);
-  }else if(t<16000){
+  }else if(t<24200){
     cat(56,7);center(52,"Soy Null.",MINT);
     center(64,"Alguien tendra");center(74,"que trabajar.");
-  }else if(t<19800){
+  }else if(t<28000){
     center(13,"FELIZ",GOLD,2);center(37,"AMIGO INVISIBLE",WHITE);center(55,"2026",MINT,2);
   }else {
-    prefs.putBool("welcomed",true);intro=false;page=INSTALL;startAP();
+    intro=false;page=INSTALL;startAP();
   }
 }
 void gallery(){
   if(!sd){center(40,"Inserta SD y reinicia");return;}
   static size_t frame=0;
-  File f=SD.open(prefs.getBool("slot",false)?"/null1.rgb":"/null0.rgb");
+  File f=SD.open(game.slot?"/null1.rgb":"/null0.rgb");
   if(!f || f.size()<FRAME){center(40,"Sube una imagen por WiFi");return;}
   frame%=f.size()/FRAME;
   f.seek(frame++*FRAME);
@@ -98,7 +98,7 @@ void drawPage(){
     case XP:
       label(7,22,"Cafes     "+String(coffees),GOLD);
       label(7,36,"Pomodoros "+String(sessions),MINT);
-      label(7,50,"Commits   "+(online?String(commits):String("--")),LILAC);
+      label(7,50,"Commits   "+String(commits),LILAC);
       center(66,"LV"+String(petLevel())+"  "+String(experience)+" XP",GOLD);
       center(77,petLevel()>=30?"Arquitecto":petLevel()>=15?"Senior":petLevel()>=5?"Junior":"Becario");break;
     case CASINO:center(27,actions[decision],GOLD);center(60,"Doble clic para girar",MUTED);break;
@@ -130,6 +130,9 @@ void render(){
     center(75,"Cierre tras 10 min",MUTED);
   }else drawPage();
   overlay();
+  if(!saveOK && !requestId.length()){
+    box(0,70,160,16,RED);center(74,"Error al guardar",WHITE);
+  }
   uint32_t color=(waiting || requestId.length())?(now/400%2?0x301900:0):failed?0x350004:busy?0x040828:
     (codex=="done" || claude=="done")?0x002810:portal?0x120320:0x020204;
   static uint32_t prev=0xffffff;
