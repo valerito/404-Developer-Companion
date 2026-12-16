@@ -1,0 +1,184 @@
+using System;
+using System.IO;
+using System.IO.Ports;
+using System.Drawing;
+using System.Diagnostics;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+using System.Web.Script.Serialization;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Net;
+using System.Linq;
+
+class Companion : ApplicationContext {
+    static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Null404");
+    static readonly string Installed = Path.Combine(Root,"Null404.exe");
+    static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
+    [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out ulong idle,out ulong kernel,out ulong user);
+    [StructLayout(LayoutKind.Sequential)] struct Memory {
+        public uint size, load;
+        public ulong total, free, page, freePage, virtualSize, freeVirtual, extended;
+    }
+    [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref Memory m);
+    ulong lastTotal, lastIdle;
+    int Cpu() {
+        ulong i,k,u;
+        if(!GetSystemTimes(out i,out k,out u)) return 0;
+        ulong dt=k+u-lastTotal, di=i-lastIdle;
+        lastIdle=i; lastTotal=k+u;
+        return dt>di ? (int)((dt-di)*100/dt) : 0;
+    }
+    static string EventState(string name) {
+        switch(name) {
+            case "UserPromptSubmit": return "thinking";
+            case "PermissionRequest": return "approval";
+            case "PreToolUse": return "working";
+            case "PostToolUse": return "thinking";
+            case "PostToolUseFailure": case "StopFailure": return "error";
+            case "Stop": case "SessionEnd": return "done";
+            default: return "";
+        }
+    }
+    static void Hook(string agent) {
+        if(agent!="codex" && agent!="claude") return;
+        var data=Json.Deserialize<Dictionary<string,object>>(Console.In.ReadToEnd());
+        string state=EventState((string)data["hook_event_name"]);
+        if(state=="") return;
+        string id=data.ContainsKey("session_id") ? Convert.ToString(data["session_id"]) : "default";
+        using(var sha=SHA256.Create()) {
+            string key=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(id)),0,10);
+            File.WriteAllText(Path.Combine(Root,agent+"-"+key+".evt"),state);
+        }
+    }
+    static string State(string agent) {
+        string result="idle";
+        string[] rank={"idle","done","error","thinking","working","approval"};
+        foreach(string file in Directory.GetFiles(Root,agent+"-*.evt")) {
+            double age=(DateTime.UtcNow-File.GetLastWriteTimeUtc(file)).TotalSeconds;
+            if(age>86400) { File.Delete(file); continue; }
+            if(age>600) continue;
+            string state=File.ReadAllText(file);
+            if((state=="done" || state=="error") && age>15) continue;
+            if(Array.IndexOf(rank,state)>Array.IndexOf(rank,result)) result=state;
+        }
+        return result;
+    }
+    volatile int site=-1;
+    volatile bool checking;
+    void CheckSite() {
+        if(checking) return;
+        checking=true;
+        ThreadPool.QueueUserWorkItem(delegate {
+            try {
+                string path=Path.Combine(Root,"url.txt");
+                if(!File.Exists(path)) {site=-1;return;}
+                var uri=new Uri(File.ReadAllText(path).Trim());
+                if(uri.Scheme!="https" && uri.Scheme!="http") {site=-1;return;}
+                var req=(HttpWebRequest)WebRequest.Create(uri);
+                req.Timeout=5000;
+                req.UserAgent="Null404/1";
+                using(req.GetResponse()) site=1;
+            } catch { site=0; } finally {checking=false;}
+        });
+    }
+    readonly NotifyIcon icon=new NotifyIcon();
+    readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
+    SerialPort port;
+    string chosen="", buffer="";
+    bool ready;
+    int ticks, attempts;
+    void ClosePort() {
+        if(port!=null) {try {port.Dispose();}catch{} port=null;}
+        ready=false; buffer="";
+    }
+    void Tick() {
+        if(ticks++%60==0) CheckSite();
+        if(chosen=="") return;
+        try {
+            if(port==null) {
+                if(ticks%3!=1) return;
+                port=new SerialPort(chosen,115200){ReadTimeout=150,WriteTimeout=250,DtrEnable=true};
+                port.Open(); attempts=0;
+            }
+            if(!ready) {
+                buffer+=port.ReadExisting();
+                ready=buffer.Contains("NULL404/1\n");
+                if(!ready) {
+                    if(++attempts>6) {ClosePort();icon.Text="404 | Sin respuesta de Null en "+chosen;}
+                    return;
+                }
+            }
+            var mem=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
+            GlobalMemoryStatusEx(ref mem);
+            string a=State("codex"), b=State("claude");
+            int cpu=Cpu();
+            port.DiscardInBuffer();
+            port.WriteLine(Json.Serialize(new {v=1,cpu=cpu,ram=mem.load,clock=DateTime.Now.ToString("HH':'mm"),
+                codex=a,claude=b,site=site,commits=CommitCount()}));
+            icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}%",chosen,cpu,mem.load);
+        } catch {ClosePort(); icon.Text="404 | Esperando "+chosen;}
+    }
+    static int CommitCount() {
+        string path=Path.Combine(Root,"commits.txt");
+        return File.Exists(path) ? File.ReadAllLines(path).Length : 0;
+    }
+    Companion() {
+        string pref=Path.Combine(Root,"port.txt");
+        if(File.Exists(pref)) chosen=File.ReadAllText(pref).Trim();
+        icon.Icon=SystemIcons.Application;
+        icon.Text="404 | Elige el puerto USB";
+        var menu=new ContextMenuStrip();
+        menu.Opening+=(s,e)=>{
+            menu.Items.Clear();
+            menu.Items.Add("404   /   Puerto de Null").Enabled=false;
+            foreach(string item in SerialPort.GetPortNames()) {
+                string name=item;
+                menu.Items.Add((chosen==name?"●  ":"    ")+name,null,(o,args)=>{
+                    ClosePort();chosen=name;File.WriteAllText(pref,name);icon.Text="404 | Esperando "+name;
+                });
+            }
+            menu.Items.Add("Desconectar",null,(o,args)=>{ClosePort();chosen="";File.Delete(pref);icon.Text="404 | Desconectado";});
+            menu.Items.Add("Abrir carpeta de configuración",null,(o,args)=>Process.Start("explorer.exe","\""+Root+"\""));
+            menu.Items.Add("Salir",null,(o,args)=>ExitThread());
+        };
+        menu.Items.Add("404");
+        icon.ContextMenuStrip=menu;icon.Visible=true;
+        if(chosen=="") icon.ShowBalloonTip(10000,"Null ha llegado","Botón derecho en este icono y elige el COM de tu ESP32.",ToolTipIcon.Info);
+        timer.Interval=1000;timer.Tick+=(s,e)=>Tick();timer.Start();
+    }
+    protected override void ExitThreadCore() {
+        timer.Stop(); ClosePort();icon.Visible=false;icon.Dispose();base.ExitThreadCore();
+    }
+    [STAThread] static int Main(string[] args) {
+        if(args.Length==1 && args[0]=="--test")
+            return EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" ? 0 : 1;
+        Directory.CreateDirectory(Root);
+        if(args.Length>0) {
+            try {
+                if(args.Length==2 && args[0]=="--hook") Hook(args[1]);
+                if(args[0]=="--commit") File.AppendAllText(Path.Combine(Root,"commits.txt"),"+\n");
+            } catch {} // No bloquear Git ni al agente por un fallo del accesorio.
+            return 0;
+        }
+        Application.EnableVisualStyles();
+        bool first;
+        using(var mutex=new Mutex(true,@"Local\Null404.Tray",out first)) {
+            if(!first) { MessageBox.Show("Null ya está en la bandeja. Sal de la aplicación antes de actualizar.");return 0;}
+            if(!Application.ExecutablePath.Equals(Installed,StringComparison.OrdinalIgnoreCase)) {
+                if(MessageBox.Show("¿Instalar 404 en tu perfil de Windows y crear un acceso en el escritorio?\n\nEnvía CPU, RAM y hora por el COM que elijas. Las integraciones son opcionales. No se inicia con Windows.",
+                    "404  /  Developer Companion",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) return 0;
+                try {
+                    File.Copy(Application.ExecutablePath,Installed,true);
+                    dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+                    dynamic link=shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"404 Developer Companion.lnk"));
+                    link.TargetPath=Installed;link.Save();
+                } catch(Exception ex) {MessageBox.Show(ex.Message);return 1;}
+            }
+            Application.Run(new Companion());
+        }
+        return 0;
+    }
+}
