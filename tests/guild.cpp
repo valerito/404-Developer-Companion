@@ -72,18 +72,18 @@ int main(){
     f.add(makeAward(3,Coffee,0,1));
     assert(f.count==0);
     f.add(makeAward(3,Coding));
-    f.preview();f.preview();
-    assert(f.count==2 && !f.tick(10,false)->demo);
+    f.add(makeAward(75,Commit,3,4));
+    assert(f.count==2 && f.tick(10,false)->source==Coding);
     assert(f.tick(2010,false)->after==4 && f.elapsed==2000);
     assert(!f.tick(2020,true) && !f.tick(20000,true));
-    assert(!f.tick(20100,false)->demo && f.elapsed==2000);
+    assert(f.tick(20100,false)->source==Coding && f.elapsed==2000);
     auto a=f.tick(21400,false);
-    assert(a && a->demo && a->promoted() && a->after==80 && a->duration()==6600);
-    assert(f.tick(27999,false)->demo && !f.tick(28000,false));
+    assert(a && a->source==Commit && a->promoted() && a->after==80 && a->duration()==6600);
+    assert(f.tick(27999,false)->promoted() && !f.tick(28000,false));
     f.add(makeAward(0,Focus,0,1));
     assert(f.tick(0xfffffff0u,false)->duration()==4800);
     assert(f.tick(15,false) && f.elapsed==31);
     for(int i=0;i<12;i++)f.add(makeAward(i,Coding));
     assert(f.count==8 && f.queue[0].badge==0);
-    puts("OK  demo, alert interruption, queue bounds and timer wrap");
+    puts("OK  promotion, alert interruption, queue bounds and timer wrap");
 }

@@ -20,7 +20,7 @@ int page=0, cpu=0, ram=0, site=-1, commits=0, coffees=0, sessions=0, brightness=
 String activity="off";
 int experience=0;
 uint32_t awardAt=0, activityTime=0, lastSample=0;
-bool reward=false,sceneDemo=false;
+bool reward=false;
 Guild::Feed feed;
 int petLevel(){return Guild::level(experience);}
 int badgeCount(){return Guild::medals(coffees,sessions,commits);}
@@ -49,7 +49,7 @@ bool coffee(){
 }
 void act() {
   switch(page) {
-    case GUIDE: feed.preview();break;
+    case GUIDE: page=PET;break;
     case SHEET: page=XP;break;
     case XP: page=GUIDE;break;
     case FOCUS: focusing=!focusing;focusAt=now;break;
@@ -63,13 +63,11 @@ int lastSync=0;
 void parseLine(){
   JsonDocument d;
   if(deserializeJson(d,line))return;
-  if(d["levelDemo"].is<const char*>()){
-    if(!strcmp(d["levelDemo"].as<const char*>(),bootToken))feed.preview();
-    return;
-  }
   if(d["planReset"].is<int>() && d["boot"].is<const char*>()){
     planReset(d["boot"].as<const char*>(),d["planReset"].as<int>());return;
   }
+  // Ignore simulated permissions and activity from older Windows builds.
+  if((d["demo"]|false) || (d["sceneDemo"]|false))return;
   if(d["ask"].is<const char*>()){readAlert(d);return;}
   if(d["v"]!=1 || !d["cpu"].is<int>() || !d["ram"].is<int>())return;
   lastSync=d["sync"]|0;
@@ -84,11 +82,10 @@ void parseLine(){
     }else saveProgress();
   }
   String next=d["activity"]|"off";
-  if(online && !sceneDemo && now-lastSample<=3000 && (activity=="code" || activity=="shell")){
+  if(online && now-lastSample<=3000 && (activity=="code" || activity=="shell")){
     activityTime+=now-lastSample;
     if(activityTime>=60000){award(Guild::Coding,0,0);activityTime-=60000;}
   }
-  sceneDemo=d["sceneDemo"]|false;
   activity=next;lastSample=now;
   pcTime=String(d["clock"]|"--:--").substring(0,5);
   cxQuestion=d["cxQuestion"]|false;

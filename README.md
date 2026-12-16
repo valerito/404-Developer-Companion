@@ -14,7 +14,7 @@ Después ejecuta el nuevo `dist/Null404-Setup.exe`. Si actualizaste la aplicaci�
 
 ## Devagotchi
 
-Deja el dispositivo en **NULL**. Windows envía una categoría por segundo y Null reacciona en la misma habitación. Para ver todas las escenas, pulsa con el botón derecho en el icono de la bandeja y elige **Probar animaciones (44 s)**. La prueba termina sola. En ese menú puedes desmarcar **Devagotchi · detectar actividad**.
+Deja el dispositivo en **NULL**. Windows envía una categoría por segundo y Null reacciona en la misma habitación. Con el botón derecho en el icono de la bandeja puedes desmarcar **Devagotchi · detectar actividad**.
 
 | En el PC | En la pantalla |
 | --- | --- |
@@ -49,7 +49,7 @@ La credencial de Becario da paso al pañuelo de Junior, la pajarita de Senior, e
 
 Haz **doble clic en el gato de la bandeja de Windows** para abrir la ficha en directo. En **Medallas** puedes consultar el nivel, el rango, la XP que falta y los nueve objetivos. **Guía de XP** explica las recompensas. También puedes abrir ambas pestañas desde el menú del botón derecho.
 
-En la placa, da toques cortos a BOOT. Desde NULL pasarás por AGENTS y luego por **FICHA**, **LOGROS** y **GUIA XP**. Prueba la subida de nivel con una doble pulsación en GUIA XP o con **Probar subida en Null** en Windows. Verás a Null ascender a Junior en una simulación sin cambios en la partida.
+En la placa, da toques cortos a BOOT. Desde NULL pasarás por AGENTS y luego por **FICHA**, **LOGROS** y **GUIA XP**. Pulsa dos veces en GUIA XP para volver a Null.
 
 | Acción | Recompensa |
 | --- | --- |
@@ -119,7 +119,7 @@ Si la comunicación se interrumpe, la aplicación vuelve a abrir el puerto al ca
 | Gesto | Resultado |
 | --- | --- |
 | Pulsación breve | Siguiente pantalla |
-| Doble pulsación | En FICHA y LOGROS avanza a la siguiente pantalla. En GUIA XP simula la subida. En RULETA gira, en FOCUS inicia o cancela el Pomodoro y en INSTALAR abre WiFi. En las demás pantallas da café a Null |
+| Doble pulsación | En FICHA y LOGROS avanza a la siguiente pantalla. En GUIA XP vuelve a Null. En RULETA gira, en FOCUS inicia o cancela el Pomodoro y en INSTALAR abre WiFi. En las demás pantallas da café a Null |
 | Mantener 1–3 segundos y soltar | Volver a Null o abrir WiFi desde INSTALAR |
 | Mantener 4 segundos y soltar | Abrir WiFi desde cualquier pantalla normal |
 | Pulsar dentro del panel | Cerrar la red |
@@ -132,7 +132,7 @@ La luz parpadea en ámbar si hace falta permiso. Rojo indica un fallo, azul indi
 
 El icono de la cabeza de Null está en la bandeja de Windows. Los avisos de actividad y finalización aparecen unos segundos encima de la pantalla actual, incluida la galería. Las solicitudes de permiso tienen prioridad y activan la luz ámbar. Cuando acaba el aviso, se recupera la pantalla anterior.
 
-1. Conecta el dispositivo por USB. Con el botón derecho sobre Null, elige **Probar permiso con BOOT**. Es una simulación local. No ejecuta comandos ni concede permisos.
+1. Conecta el dispositivo por USB. Abre el menú con el botón derecho sobre Null y comprueba la conexión USB.
 2. Si quieres responder a peticiones reales, activa **Permisos reales con BOOT** en ese mismo menú. La opción viene desactivada. Actívala solo para una placa de confianza. Se recuerda el puerto COM y el protocolo USB no autentica criptográficamente la placa. Desactiva la opción antes de conectar otro dispositivo al mismo puerto.
 3. Ante una solicitud, comprueba los seis caracteres en la placa y en la ventana de Windows. Revisa toda la herramienta, sus parámetros y el directorio en el PC. Un toque breve rechaza la solicitud. Para aceptar solo esa operación, mantén BOOT dos segundos y suelta cuando se complete la barra. Una pulsación intermedia no toma una decisión.
 4. Si tienes dudas, pulsa **Continuar en el agente** o deja pasar los 30 segundos. 404 no devuelve ninguna autorización en ese caso. No se crean permisos permanentes. Si hay otra petición en curso, la segunda se deja al agente.
@@ -140,8 +140,6 @@ El icono de la cabeza de Null está en la bandeja de Windows. Los avisos de acti
 La integración se limita a eventos PermissionRequest de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks). Los avisos de autenticación de Windows, la revisión de confianza de hooks y otros diálogos de la aplicación siguen en el PC. Se requiere una versión del cliente con soporte de estos hooks y una sesión local de Windows capaz de comunicar el hook con la bandeja. La solicitud pasa por una canalización local restringida al usuario y se muestra en memoria. Si el canal no está disponible o faltan datos, el agente mantiene su flujo normal.
 
 Para actualizar desde la versión anterior, vuelve a ejecutar el instalador o usa **Conectar agentes…**. El instalador amplía el tiempo de espera del hook de permiso de 404 de 5 a 40 segundos en los JSON. Si tenías el comando en config.toml, comprueba ese tiempo de espera en la entrada de Null404 para PermissionRequest. En Codex revisa los cambios en /hooks y reinicia los clientes.
-
-La prueba opcional [Probar-BOOT.cmd](tests/Probar-BOOT.cmd) usa dos entradas simuladas con los hooks instalados, sin iniciar los agentes. Abre 404 y habilita antes el botón para peticiones reales. La prueba muestra la respuesta JSON al aceptar la primera y rechazar la segunda. No ejecuta la operación de ejemplo.
 
 ## Actividad de Codex en Windows
 
@@ -215,6 +213,8 @@ python tests/check.py
 ```
 
 El script compila por separado la aplicación de bandeja, el desinstalador y el instalador. Comprueba en una carpeta temporal la instalación, la activación y desactivación del inicio automático y la retirada de los accesos. Incorpora el panel y el instalador con ambos ejecutables en `assets.h` y compila para ESP32C6 Dev Module con USB CDC activo y partición Huge APP. Para usar Arduino IDE, ejecuta primero `.\tools\build.ps1 -AssetsOnly` y abre `firmware/Null404/Null404.ino` con las mismas opciones. El panel incorpora [omggif 1.0.10](https://github.com/deanm/omggif) con su licencia incluida en web/omggif.js.
+
+La herramienta [Probar-BOOT.cmd](tests/Probar-BOOT.cmd) permite a desarrolladores verificar los hooks con dos solicitudes sintéticas y los permisos de BOOT habilitados. No se instala en el PC.
 
 Las pruebas de Codex usan registros sintéticos e incluyen preguntas asíncronas, permisos, respuestas de otras herramientas, lectura parcial, interrupciones y caducidad. Para empaquetar una copia ya compilada, colócala en `build/Null404.exe`, ejecuta `tools/build-uninstaller.ps1` y luego `tools/build-installer.ps1`.
 

@@ -67,7 +67,7 @@ partial class Companion {
         public string agent {get;set;}
         public string tool {get;set;}
         public string detail {get;set;}
-        public bool test;
+        public bool test; // Reject synthetic requests from older clients.
         internal readonly Stopwatch elapsed=Stopwatch.StartNew();
         internal readonly ManualResetEvent signal=new ManualResetEvent(false);
         public string result="";
@@ -113,33 +113,23 @@ partial class Companion {
     void Finish(Request req,string decision){
         lock(gate){
             if(req==null || req!=live)return;
-            if(req.Seconds<=0 || Activity.Locked || !ready || !boardV2 || (!req.test && !enabled))decision="";
+            if(req.Seconds<=0 || Activity.Locked || !ready || !boardV2 || !enabled)decision="";
             req.result=decision;live=null;req.signal.Set();
-            if(req.test)req.signal.Dispose();
         }
         if(popup!=null){var f=popup;popup=null;f.Dispose();}
         shown=null;
-        notice=(req.test?"PRUEBA ":"")+(decision=="allow"?"Aceptado":decision=="deny"?"Rechazado":"Decide en PC");
+        notice=decision=="allow"?"Aceptado":decision=="deny"?"Rechazado":"Decide en PC";
         noticeUntil=DateTime.UtcNow.AddSeconds(3);
-        if(req.test)icon.ShowBalloonTip(4000,"404 · Prueba sin acciones",notice,ToolTipIcon.Info);
-    }
-    void BeginTest(){
-        if(!ready || !boardV2){MessageBox.Show("Conecta Null con el firmware actualizado.");return;}
-        lock(gate){
-            if(live!=null)return;
-            live=new Request{id=Guid.NewGuid().ToString("N"),agent="codex",tool="Mostrar hola",test=true,
-                detail="PRUEBA LOCAL. Mostrar «Hola, Null». No se ejecutará ningún comando ni se concederán permisos."};
-        }
     }
     void ShowRequest(Request req){
-        var f=new Form{Text="404  /  "+(req.test?"PRUEBA":req.agent.ToUpperInvariant())+"  /  "+req.id.Substring(0,6),
+        var f=new Form{Text="404  /  "+req.agent.ToUpperInvariant()+"  /  "+req.id.Substring(0,6),
             Icon=icon.Icon,StartPosition=FormStartPosition.CenterScreen,TopMost=true,ClientSize=new Size(590,280),MinimumSize=new Size(460,300)};
         var info=new Label{Dock=DockStyle.Top,Height=63,Padding=new Padding(12),Text=
             "Comprueba el código "+req.id.Substring(0,6)+" en Null y revisa la solicitud completa.\r\nBOOT breve rechaza. Mantener 2 s y soltar acepta una vez."};
         var details=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,
             BackColor=Color.FromArgb(25,21,45),ForeColor=Color.White,Font=new Font(FontFamily.GenericMonospace,10),
             Text=Regex.Replace(req.detail,@"[\u202A-\u202E\u2066-\u2069]",m=>"\\u"+((int)m.Value[0]).ToString("X4"))};
-        var skip=new Button{Text=req.test?"Cancelar prueba":"Continuar en el agente",Dock=DockStyle.Bottom,Height=42};
+        var skip=new Button{Text="Continuar en el agente",Dock=DockStyle.Bottom,Height=42};
         skip.Click+=(s,e)=>Finish(req,"");
         f.FormClosed+=(s,e)=>{if(shown==req){popup=null;Finish(req,"");}};
         f.Controls.Add(details);f.Controls.Add(info);f.Controls.Add(skip);
@@ -151,13 +141,13 @@ partial class Companion {
             var old=popup;popup=null;shown=null;if(old!=null)old.Dispose();
         }
         if(req!=null){
-            if(!ready || !boardV2 || req.Seconds<=0 || Activity.Locked || (!req.test && !enabled)){
+            if(!ready || !boardV2 || req.Seconds<=0 || Activity.Locked || !enabled){
                 Finish(req,"");return;
             }
             if(shown!=req)ShowRequest(req);
             string tool=Regex.Replace(req.tool,@"[^A-Za-z0-9_. -]","?");
             if(tool.Length>22)tool=tool.Substring(0,19)+"...";
-            port.WriteLine(Json.Serialize(new {ask=req.id,who=req.agent,tool=tool,seconds=req.Seconds,demo=req.test}));
+            port.WriteLine(Json.Serialize(new {ask=req.id,who=req.agent,tool=tool,seconds=req.Seconds}));
         }else if(ready && boardV2){
             port.WriteLine(Json.Serialize(new {ask="",notice=DateTime.UtcNow<noticeUntil?notice:""}));
         }

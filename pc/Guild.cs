@@ -12,11 +12,6 @@ partial class Companion {
         if(guild==null || guild.IsDisposed){
             guild=new GuildWindow();
             guild.Icon=icon.Icon;
-            guild.Preview+=()=>{
-                if(!CurrentSave())return;
-                try{port.WriteLine(Json.Serialize(new {levelDemo=progress.Boot}));}
-                catch(Exception){MessageBox.Show("No se pudo enviar la prueba por USB.","404");}
-            };
         }
         guild.SelectPage(guide);
         guild.RefreshSave(CurrentSave()?progress:null,usbMessage);
@@ -28,7 +23,6 @@ partial class Companion {
         if(guild!=null && !guild.IsDisposed)guild.RefreshSave(CurrentSave()?progress:null,usbMessage);
     }
     sealed class GuildWindow:Form {
-        internal event Action Preview;
         static readonly Color Ink=Color.FromArgb(19,17,34),Panel=Color.FromArgb(36,32,58),
             TextColor=Color.FromArgb(250,248,255),Muted=Color.FromArgb(189,182,214),
             Mint=Color.FromArgb(122,243,203),Gold=Color.FromArgb(255,208,112),
@@ -39,7 +33,7 @@ partial class Companion {
         static readonly string[,] Badges={{"Barista","Doble carga","Café infinito"},
             {"Sin distracciones","Modo monje","Maestro zen"},{"Primera rama","Revisor","Guardián de main"}};
         static readonly string[] Tracks={"Cafés","Pomodoros","Commits"};
-        readonly Button medals,guide,evolution,preview;
+        readonly Button medals,guide,evolution;
         bool reading,connected,looks;
         SaveStatus data;
         string linkText;
@@ -50,14 +44,11 @@ partial class Companion {
             ClientSize=new Size(636,552);
             FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
             BackColor=Ink;DoubleBuffered=true;
-            medals=Tab("Medallas",24,224,112);
-            guide=Tab("Guía de XP",145,224,120);
-            evolution=Tab("Evolución",274,224,124);
+            medals=Tab("Medallas",24,224,190);
+            guide=Tab("Guía de XP",223,224,190);
+            evolution=Tab("Evolución",422,224,190);
             evolution.Click+=(s,e)=>SelectLooks();
-            preview=Tab("Probar subida en Null",414,224,198);
             medals.Click+=(s,e)=>SelectPage(false);guide.Click+=(s,e)=>SelectPage(true);
-            preview.Enabled=false;
-            preview.Click+=(s,e)=>{if(connected && Preview!=null)Preview();};
             SelectPage(false);
         }
         Button Tab(string text,int x,int y,int w){
@@ -82,7 +73,7 @@ partial class Companion {
         }
         internal void RefreshSave(SaveStatus s,string state){
             if(linkText==state && connected==(s!=null) && (s==null || (data.Counts==s.Counts && data.OK==s.OK && data.Pending==s.Pending)))return;
-            linkText=state;connected=s!=null;preview.Enabled=connected;
+            linkText=state;connected=s!=null;
             if(connected)data=s;
             Invalidate();
         }
@@ -209,7 +200,7 @@ partial class Companion {
                 }
                 Word(g,"20 XP por nivel   /   99 niveles",24,454,16,Gold,true);
                 Word(g,"1 Becario  ·  5 Junior  ·  15 Senior  ·  30 Arquitecto  ·  50 Maestro  ·  75 Leyenda  ·  99 Gato mítico",24,482,13,TextColor);
-                Word(g,"Doble pulsación en NULL para dar café. La prueba de subida no modifica tu ficha.",24,516,14,Muted);
+                Word(g,"Pulsa BOOT dos veces en NULL para dar café o en FOCUS para iniciar un Pomodoro.",24,516,14,Muted);
             }else{
                 Word(g,"OBJETIVOS",24,279,14,Muted,true,true);
                 Word(g,data==null?"— / 9":earned+" / 9",548,279,15,Gold,true,true);

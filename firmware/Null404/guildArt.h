@@ -63,7 +63,7 @@ void guidePage(){
   const char* points[]={"+1","+5","+10","+5"};
   for(int i=0;i<4;i++){label(5,18+i*12,names[i],WHITE);label(136,18+i*12,points[i],MINT);}
   box(0,68,160,18,0x296a);
-  center(73,"Doble clic: demo nivel",GOLD);
+  center(73,"Doble clic: volver a Null",GOLD);
 }
 String xpSource(const Guild::Award &a){
   if(a.source==Guild::Coffee)return "Cafe";
@@ -82,7 +82,7 @@ void drawAward(const Guild::Award &a,uint32_t t){
       if(x<69 || y<21 || y>63)glint(x,y,i%4==0?2:1,i%3==0?GOLD:i%3==1?MINT:LILAC);
     }
     box(0,0,160,13,GOLD);
-    center(3,a.demo?"DEMO / SUBES DE NIVEL":"SUBES DE NIVEL!",DARK);
+    center(3,"SUBES DE NIVEL!",DARK);
     box(8,65,58,4,0x9b2b);box(12,63,50,3,GOLD);box(16,63,41,1,WHITE);
     int jump=abs(6-int(t/65%12));
     bool evolved=Guild::rank(lvl)!=Guild::rank(Guild::level(a.before));
@@ -92,7 +92,6 @@ void drawAward(const Guild::Award &a,uint32_t t){
     label(78,54,delta,WHITE);
     box(0,70,160,16,PANEL);
     if(evolved && t<2200)center(74,"NUEVO ASPECTO!",GOLD);
-    else if(a.demo)center(74,"Prueba sin guardar",LILAC);
     else if(a.badge>=0 && t>=3000)center(74,Guild::Badges[a.track][a.badge],GOLD);
     else center(74,xpSource(a)+(a.bonus?" + medalla":"")+" / "+delta,MINT);
     return;

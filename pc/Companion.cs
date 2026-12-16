@@ -143,14 +143,6 @@ partial class Companion : ApplicationContext {
     }
     static readonly string PrivateMode=Path.Combine(Root,"activity-off");
     bool detect=!File.Exists(PrivateMode);
-    int demo=-1;
-    readonly string[] scenes={"code","web","shell","ai","chat","music","art","git","rest","sleep","desk"};
-    string Scene() {
-        if(demo<0) return detect ? Activity.Current() : "off";
-        string current=scenes[demo/4];
-        if(++demo==scenes.Length*4) demo=-1;
-        return current;
-    }
     void ClosePort() {
         if(port!=null) {try {port.Dispose();}catch{} port=null;}
         progress=null;link.Clear();
@@ -198,13 +190,12 @@ partial class Companion : ApplicationContext {
             if((attention&DesktopAlerts.Claude)!=0)b="approval";
             int cpu=Cpu();
             int[] usage=ReadUsage();
-            bool sceneDemo=demo>=0;
-            string scene=Scene();
+            string scene=detect ? Activity.Current() : "off";
             bool canRespond=link.Verified && boardV2 && !Activity.Locked && File.Exists(ButtonPath) && File.ReadAllText(ButtonPath).Trim()==chosen;
             lock(gate){enabled=canRespond;}
             ServiceButton();
             port.WriteLine(Json.Serialize(new {v=1,cpu=cpu,ram=mem.load,clock=DateTime.Now.ToString("HH':'mm"),
-                codex=a,cxQuestion=local=="question",claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene,sceneDemo=sceneDemo,sync=link.Send()}));
+                codex=a,cxQuestion=local=="question",claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene,sync=link.Send()}));
             UsbMessage(!link.Verified?"Sincronizando "+chosen:CurrentSave()?
                 (link.HasEcho?"USB verificado · ":"USB conectado · ")+chosen:"Sin ficha en "+chosen);
             icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}% | {3}",chosen,cpu,mem.load,scene);
@@ -249,10 +240,9 @@ partial class Companion : ApplicationContext {
             var toggle=new ToolStripMenuItem("Devagotchi · detectar actividad"){Checked=detect};
             toggle.Click+=(o,args)=>{
                 if(detect) File.WriteAllText(PrivateMode,"off"); else File.Delete(PrivateMode);
-                detect=!detect;demo=-1;
+                detect=!detect;
             };
             menu.Items.Add(toggle);
-            menu.Items.Add(demo<0?"Probar animaciones (44 s)":"Detener prueba",null,(o,args)=>{demo=demo<0?0:-1;});
             var alerts=new ToolStripMenuItem("Avisos de escritorio");
             var chat=new ToolStripMenuItem("ChatGPT y Codex"){Checked=(desktop.Selected&DesktopAlerts.Codex)!=0};
             var claudeDesktop=new ToolStripMenuItem("Claude"){Checked=(desktop.Selected&DesktopAlerts.Claude)!=0};
@@ -272,7 +262,6 @@ partial class Companion : ApplicationContext {
             };
             menu.Items.Add(events);
             if(localCodex && sessions!=null)menu.Items.Add("Sesiones de Codex · "+sessions.Status).Enabled=false;
-            menu.Items.Add("Probar permiso con BOOT",null,(o,args)=>BeginTest());
             var button=new ToolStripMenuItem("Permisos reales con BOOT"){Checked=File.Exists(ButtonPath)};
             button.Click+=(o,args)=>SetButton(!button.Checked);
             menu.Items.Add(button);

@@ -3,7 +3,7 @@
 String requestId,actedId,requestAgent,requestTool;
 uint32_t seenAt,shownAt,heldAt;
 int remaining=0;
-bool demoRequest=false,holding=false,armed=false;
+bool holding=false,armed=false;
 String flashText,previousNotice;
 uint32_t flashAt;
 struct AgentAlert {
@@ -39,7 +39,6 @@ void readAlert(JsonDocument &d){
   if(id!=requestId){
     requestId=id;requestAgent=d["who"]|"";
     requestTool=String(d["tool"]|"").substring(0,22);
-    demoRequest=d["demo"]|false;
     holding=armed=false;shownAt=now;
   }
   remaining=constrain(d["seconds"]|0,0,30);

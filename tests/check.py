@@ -41,6 +41,15 @@ verify(0,0x8000)
 app = verify(0x10000,0x310000)
 assert (dist / "Null404-app.bin").read_bytes() == app
 assert setup in app
+# Check the actual shipped payload, including the .NET UTF-16 string table.
+for label in ("Probar animaciones", "Detener prueba", "Probar permiso con BOOT",
+              "Cancelar prueba", "Probar subida en Null", "PRUEBA LOCAL"):
+    assert label.encode("utf-16-le") not in setup, label
+for label in (b"levelDemo", b"DEMO / SUBES DE NIVEL", b"Prueba sin guardar",
+              b"Doble clic: demo nivel", b"En GUIA hay una demo"):
+    assert label not in app, label
+assert b"SUBES DE NIVEL!" in app and b"Revisa detalles en PC" in app
+print("Release UI and live notifications OK")
 assert hashlib.sha256(setup).hexdigest().encode() in app
 assert b'%%SHA%%' not in app
 assert b'function GifReader' in app

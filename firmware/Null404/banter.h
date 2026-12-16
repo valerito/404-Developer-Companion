@@ -24,7 +24,7 @@ const char* const linesByMood[MoodCount][Variants]={
  {"Turno listo. Revisalo!","Lee el diff, humano","Hay respuesta!","Tu turno, detective","Ya puedes mirar","La IA pide revision","Listo. Y los tests?","El bot ha vuelto"},
  {"En mi maquina funciona","Houston, hay un bug","Ese rojo no es CSS","Un log, siete vidas","A por la traza","Plan B. Y cafe.","Quien rompio la build?","Ese bug tiene nombre"},
  {"Cafe HTTP 418, gracias.","Ahora si compilo.","Espresso en produccion","Cafeina instalada","Un latte para el gato","Cafe con dos de RAM","Recargando bigotes","Mi taza hace ping"},
- {"Busca mi ficha con BOOT","Mi rango sale en FICHA","Mira mis medallas","Cada 20 XP, un nivel","Un foco vale 10 XP","Un commit vale 5 XP","En GUIA hay una demo","Misiones en LOGROS"}
+ {"Busca mi ficha con BOOT","Mi rango sale en FICHA","Mira mis medallas","Cada 20 XP, un nivel","Un foco vale 10 XP","Un commit vale 5 XP","La GUIA explica la XP","Misiones en LOGROS"}
 };
 static_assert(sizeof(linesByMood)/sizeof(linesByMood[0])==MoodCount,"mood count");
 

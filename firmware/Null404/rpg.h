@@ -25,7 +25,6 @@ inline int target(int track,int count){
 struct Award {
   int before,after,bonus,track,badge;
   Source source;
-  bool demo;
   bool promoted()const{return level(after)>level(before);}
   uint32_t duration()const{return promoted()?6600:badge>=0?4800:3300;}
 };
@@ -39,7 +38,7 @@ inline Award makeAward(int xp,Source source,int from=0,int to=0){
   }
   int after=xp+base+bonus;
   if(after>9999)after=9999;
-  return {xp,after,after-xp>base?after-xp-base:0,track,badge,source,false};
+  return {xp,after,after-xp>base?after-xp-base:0,track,badge,source};
 }
 
 // Time is charged only while the notice is actually visible.
@@ -58,10 +57,6 @@ struct Feed {
       count--;
     }
     queue[count++]=a;
-  }
-  void preview(){
-    for(int i=0;i<count;i++)if(queue[i].demo)return;
-    Award a=makeAward(75,Commit,3,4);a.demo=true;add(a);
   }
   const Award *tick(uint32_t t,bool blocked){
     if(!count || blocked){running=false;return nullptr;}
