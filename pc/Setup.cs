@@ -81,6 +81,8 @@ internal static class Setup {
                 if(!first){MessageBox.Show("Cierra 404 con clic derecho en el gato → Salir y vuelve a instalar.",Title);return 1;}
                 Install(root,Folder(Environment.SpecialFolder.DesktopDirectory),startup,
                     Folder(Environment.SpecialFolder.Programs),start,observe);
+                string pref=Path.Combine(root,"codex-sessions.txt");
+                if(!File.Exists(pref))File.WriteAllText(pref,codex?"1":"0");
                 Integrations.Connect(app,codex,claude,usage);
                 mutex.ReleaseMutex();
             }

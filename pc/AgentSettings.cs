@@ -14,7 +14,7 @@ internal static partial class Integrations {
     internal static readonly string[] Events={"UserPromptSubmit","PreToolUse","PermissionRequest","PostToolUse","Stop"};
     static readonly JavaScriptSerializer Json=new JavaScriptSerializer();
     static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
-    static string Home(string variable,string folder) {
+    internal static string Home(string variable,string folder) {
         string custom=Environment.GetEnvironmentVariable(variable);
         string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if(String.IsNullOrWhiteSpace(custom))return Path.Combine(home,folder);

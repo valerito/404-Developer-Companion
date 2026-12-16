@@ -18,7 +18,7 @@ void overlay(){
   }
   if(waiting){
     String who=codex=="approval" && claude=="approval"?"AMBOS":codex=="approval"?"CODEX":"CLAUDE";
-    box(0,70,160,16,GOLD);center(74,who+" / Revisa el PC",DARK);return;
+    box(0,70,160,16,GOLD);center(74,who+(cxQuestion && who=="CODEX"?" / Pregunta en PC":" / Revisa el PC"),DARK);return;
   }
   int y=70;
   for(auto &b:banners)if(b.text.length() && now-b.at<3600){

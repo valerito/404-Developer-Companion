@@ -108,6 +108,8 @@ internal static partial class Integrations {
             var c=new CheckBox{AutoSize=true,Checked=true,Text="Mostrar cuota si no tienes línea de estado en Claude Code"};
             b.CheckedChanged+=(s,e)=>c.Enabled=b.Checked;
             flow.Controls.AddRange(new Control[]{a,b,c});
+            if(setup)flow.Controls.Add(new Label{AutoSize=true,MaximumSize=new Size(440,0),
+                Text="Codex también detecta actividad y preguntas mediante las marcas de sus sesiones locales. Puedes desactivarlo en la bandeja. Los mensajes no se envían a la placa."});
             var observer=new CheckBox{AutoSize=true,Checked=true,Text="Avisos de escritorio de ChatGPT, Codex y Claude"};
             if(setup && !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Null404","desktop-alerts.txt"))){
                 flow.Controls.Add(observer);

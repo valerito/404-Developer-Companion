@@ -112,6 +112,9 @@ partial class Companion : ApplicationContext {
             } catch { site=0; } finally {checking=false;}
         });
     }
+    static readonly string CodexPref=Path.Combine(Root,"codex-sessions.txt");
+    readonly CodexSessions sessions;
+    bool localCodex;
     readonly DesktopAlerts desktop=new DesktopAlerts(Root);
     readonly NotifyIcon icon=new NotifyIcon();
     readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
@@ -133,6 +136,7 @@ partial class Companion : ApplicationContext {
     void ClosePort() {
         if(port!=null) {try {port.Dispose();}catch{} port=null;}
         desktop.Connected(false);
+        if(sessions!=null)sessions.Enable(false);
         ready=false; boardV2=false; buffer="";lock(gate){enabled=false;}
         Finish(shown,"");
     }
@@ -162,6 +166,9 @@ partial class Companion : ApplicationContext {
             GlobalMemoryStatusEx(ref mem);
             string a=State("codex"), b=State("claude");
             desktop.Connected(true);
+            if(sessions!=null)sessions.Enable(localCodex && !Activity.Locked);
+            string local=sessions==null?"idle":sessions.Status;
+            a=CodexSessions.Merge(a,local);
             int attention=desktop.Pending();
             // The desktop card only changes the advisory state. It cannot issue a BOOT request.
             if((attention&DesktopAlerts.Codex)!=0)a="approval";
@@ -173,7 +180,7 @@ partial class Companion : ApplicationContext {
             lock(gate){enabled=canRespond;}
             ServiceButton();
             port.WriteLine(Json.Serialize(new {v=1,cpu=cpu,ram=mem.load,clock=DateTime.Now.ToString("HH':'mm"),
-                codex=a,claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene}));
+                codex=a,cxQuestion=local=="question",claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene}));
             icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}% | {3}",chosen,cpu,mem.load,scene);
         } catch {ClosePort(); icon.Text="404 | Esperando "+chosen;}
     }
@@ -182,6 +189,11 @@ partial class Companion : ApplicationContext {
         return File.Exists(path) ? File.ReadAllLines(path).Length : 0;
     }
     Companion() {
+        try{
+            localCodex=File.Exists(CodexPref) && File.ReadAllText(CodexPref).Trim()=="1";
+            sessions=new CodexSessions(Path.Combine(Integrations.Home("CODEX_HOME",".codex"),"sessions"));
+            new Thread(sessions.Run){IsBackground=true}.Start();
+        }catch(Exception){sessions=null;}
         if(File.Exists(portFile))chosen=File.ReadAllText(portFile).Trim();
         if(chosen!="" && SerialPort.GetPortNames().Contains(chosen))autoFind=false;
         else chosen=Integrations.FindPort();
@@ -219,6 +231,16 @@ partial class Companion : ApplicationContext {
             alerts.DropDownItems.Add(desktop.Summary).Enabled=false;
             alerts.DropDownItems.Add("Solo aviso · decide en el PC").Enabled=false;
             menu.Items.Add(alerts);
+            var events=new ToolStripMenuItem("Actividad local de Codex"){Checked=localCodex,Enabled=sessions!=null};
+            events.Click+=(o,args)=>{
+                try{
+                    File.WriteAllText(CodexPref,localCodex?"0":"1");
+                    localCodex=!localCodex;
+                    if(!localCodex)sessions.Enable(false);
+                }catch(Exception ex){MessageBox.Show(ex.Message,"404");}
+            };
+            menu.Items.Add(events);
+            if(localCodex && sessions!=null)menu.Items.Add("Sesiones de Codex · "+sessions.Status).Enabled=false;
             menu.Items.Add("Probar permiso con BOOT",null,(o,args)=>BeginTest());
             var button=new ToolStripMenuItem("Permisos reales con BOOT"){Checked=File.Exists(ButtonPath)};
             button.Click+=(o,args)=>SetButton(!button.Checked);

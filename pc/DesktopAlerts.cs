@@ -63,7 +63,9 @@ internal sealed class DesktopAlerts {
         return false;
     }
     internal static bool Test(){
-        return Matches(new[]{"Rechazar Esc","Permitir en esta sesión Ctrl ↵"}) &&
+        return CodexCard(new[]{"Denegar","Permitir una vez"}) &&
+               CodexCard(new[]{"Reject","Approve"}) && !CodexCard(new[]{"Aprobar","Cancelar"}) &&
+               Matches(new[]{"Rechazar Esc","Permitir en esta sesión Ctrl ↵"}) &&
                Matches(new[]{"RechazarEsc","Permitir en esta sesiónCtrl ↵"}) &&
                Matches(new[]{"Permitir siempre","Denegar","Permitir esta conversación"}) &&
                Matches(new[]{"Allow for this session Ctrl+Enter","Deny"}) &&
@@ -73,10 +75,24 @@ internal sealed class DesktopAlerts {
                !Matches(new[]{"Rechazar","Permitir en esta sesión un cambio"}) &&
                !Matches(new[]{"Copiar","Enviar","Detener"});
     }
+    internal static bool CodexCard(IEnumerable<string> names){
+        bool no=false,yes=false;
+        foreach(string value in names){
+            string s=Normalize(value);
+            no |= IsLabel(s,"denegar") || IsLabel(s,"rechazar") || IsLabel(s,"no permitir") ||
+                IsLabel(s,"deny") || IsLabel(s,"reject") || IsLabel(s,"decline");
+            yes |= IsLabel(s,"permitir") || IsLabel(s,"permitir una vez") || IsLabel(s,"permitir esta vez") ||
+                IsLabel(s,"permitir solo esta vez") || IsLabel(s,"aprobar") || IsLabel(s,"aprobar una vez") ||
+                IsLabel(s,"allow") || IsLabel(s,"allow once") || IsLabel(s,"allow this time") ||
+                IsLabel(s,"approve") || IsLabel(s,"approve once");
+        }
+        return yes && no;
+    }
     static IEnumerable<string> Labels(AutomationElementCollection buttons){
         foreach(AutomationElement button in buttons)yield return button.Cached.Name;
     }
-    static bool ReadButtons(IntPtr handle,out int count){
+    static bool ReadButtons(IntPtr handle,out int count){return Detect(handle,false,out count);}
+    static bool Detect(IntPtr handle,bool codex,out int count){
         count=0;
         var root=AutomationElement.FromHandle(handle);
         if(root==null)return false;
@@ -87,7 +103,7 @@ internal sealed class DesktopAlerts {
             var buttons=root.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button));
             count=buttons.Count;
-            return Matches(Labels(buttons));
+            return Matches(Labels(buttons)) || (codex && CodexCard(Labels(buttons)));
         }
     }
     static int Family(string name){
@@ -110,7 +126,7 @@ internal sealed class DesktopAlerts {
                 if((wanted&app)==0 || (pending&app)!=0)continue;
                 visible|=app;
                 int count;
-                bool alert=ReadButtons(handle,out count);
+                bool alert=Detect(handle,app==Codex,out count);
                 if(count>0)readable|=app;
                 if(alert)pending|=app;
             }catch(Exception){ /* A process or accessibility provider may disappear mid-scan. */ }

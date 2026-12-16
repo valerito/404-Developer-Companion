@@ -145,7 +145,7 @@ void room(){
     if(failed)s="En mi maquina funciona";
   }
   if(note.length() && now-noteAt<5500)s=note;
-  if(waiting)s="La IA pide permiso!";
+  if(waiting)s=cxQuestion?"Codex te pregunta!":"La IA pide permiso!";
   center(74,s,failed?RED:waiting?GOLD:MINT);
   label(47,3,"LV"+String(petLevel()),GOLD);
   bar(76,4,38,(experience%20)*5,MINT);

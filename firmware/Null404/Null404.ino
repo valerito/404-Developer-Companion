@@ -26,6 +26,7 @@ void gainXP(int amount){
   if(value!=experience){experience=value;prefs.putInt("xp",experience);}
 }
 String codex="idle", claude="idle", pcTime="--:--", line, note, pass, ssid;
+bool cxQuestion=false;
 bool sd=false, online=false, portal=false, intro=true, waiting=false, busy=false, failed=false;
 uint32_t startIntro, lastData, lastWeb, now, noteAt, focusAt, rollAt;
 bool focusing=false, rolling=false;
@@ -64,6 +65,7 @@ void parseLine(){
   }
   activity=next;lastSample=now;
   pcTime=String(d["clock"]|"--:--").substring(0,5);
+  cxQuestion=d["cxQuestion"]|false;
   announce(0,"CODEX",d["codex"]|"idle",codex);
   announce(1,"CLAUDE",d["claude"]|"idle",claude);
   codex=d["codex"]|"idle"; claude=d["claude"]|"idle";

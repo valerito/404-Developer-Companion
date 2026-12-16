@@ -90,11 +90,27 @@ Para actualizar desde la versión anterior, vuelve a ejecutar el instalador o us
 
 La prueba opcional [Probar-BOOT.cmd](tests/Probar-BOOT.cmd) usa dos entradas simuladas con los hooks instalados, sin iniciar los agentes. Abre 404 y habilita antes el botón para peticiones reales. La prueba muestra la respuesta JSON al aceptar la primera y rechazar la segunda. No ejecuta la operación de ejemplo.
 
+## Actividad de Codex en Windows
+
+Si eliges Codex al instalar, 404 también sigue las marcas de las sesiones locales. Esto permite ver actividad aunque el cliente no entregue eventos a los hooks. Con la placa conectada y la sesión desbloqueada, abre el menú del gato y comprueba **Actividad local de Codex**. La fila **Sesiones de Codex** muestra el estado detectado por este lector. Desmarca la opción para detener la lectura. Los hooks y los avisos de escritorio se configuran aparte.
+
+| Estado del lector | Indicación en la placa |
+| --- | --- |
+| thinking / working | Pensando o En marcha al iniciar el turno y LED azul durante la actividad |
+| question | CODEX / Pregunta en PC y LED ámbar hasta que se detecta la respuesta |
+| approval | CODEX / Revisa el PC y LED ámbar |
+| done | CODEX / Turno listo durante unos segundos y estado done durante 15 segundos |
+| idle | Sin actividad reciente |
+
+El lector observa los archivos `rollout-*.jsonl` de `CODEX_HOME/sessions` o de `.codex/sessions` en el perfil. Al arrancar busca actividad reciente y después sigue los cambios. Lee bloques en memoria y analiza como máximo los primeros 640 bytes de cada registro para identificar el tipo, la hora, la herramienta y las marcas de respuesta. Estos prefijos pueden contener fragmentos de texto. No guarda copias ni envía contenido de la conversación al dispositivo. La placa recibe el estado y un indicador de pregunta. La lectura no cambia los permisos del cliente ni permite responder con BOOT.
+
+Son marcas internas del cliente. El formato puede cambiar y las sesiones remotas sin registro local pueden no aparecer. Una pregunta o permiso sin una marca reconocible ni botones accesibles podría no generar aviso. Los estados de trabajo caducan tras diez minutos sin actividad. Si hay varias sesiones, se muestra la que necesita atención y después la que sigue activa.
+
 ## Avisos de Claude y ChatGPT de escritorio
 
 Los diálogos para usar aplicaciones de Windows pueden aparecer sin emitir eventos de los agentes. En la instalación puedes activar **Avisos de escritorio**. En la bandeja, abre ese submenú para activar o desactivar Claude y ChatGPT/Codex por separado. La detección funciona con el USB conectado y la sesión desbloqueada.
 
-404 consulta los nombres accesibles de los botones en ventanas visibles de esos procesos cada segundo y medio. Busca en una misma ventana combinaciones como «Rechazar» y «Permitir en esta sesión», o «Denegar» y «Permitir esta conversación». También reconoce variantes en inglés. No toma capturas, lee mensajes ni pulsa botones. A la placa se le envía el estado de atención del agente. ChatGPT usa el indicador CODEX. El aviso desaparece unos segundos después de que dejen de detectarse los botones.
+404 consulta los nombres accesibles de los botones en ventanas visibles de esos procesos cada segundo y medio. Busca en una misma ventana combinaciones como «Rechazar» y «Permitir en esta sesión», o «Denegar» y «Permitir esta conversación». También reconoce variantes en inglés. El observador de ventanas no toma capturas, lee mensajes ni pulsa botones. A la placa se le envía el estado de atención del agente. ChatGPT usa el indicador CODEX. El aviso desaparece unos segundos después de que dejen de detectarse los botones.
 
 El LED parpadea en ámbar y la pantalla muestra **Revisa el PC**. La decisión se toma en la ventana original. El botón BOOT solo puede resolver solicitudes recibidas por el canal de hooks con el código de verificación. Si la aplicación oculta el diálogo, cambia los textos o no expone botones accesibles, puede no detectarse. La indicación OK en el submenú solo significa que se encontraron botones en la ventana, no que todos sus diálogos sean accesibles.
 
@@ -148,6 +164,6 @@ python tests/check.py
 
 El script compila por separado la aplicación de bandeja, el desinstalador y el instalador. Comprueba en una carpeta temporal la instalación, la activación y desactivación del inicio automático y la retirada de los accesos. Incorpora el panel y el instalador con ambos ejecutables en `assets.h` y compila para ESP32C6 Dev Module con USB CDC activo y partición Huge APP. Para usar Arduino IDE, ejecuta primero `.\tools\build.ps1 -AssetsOnly` y abre `firmware/Null404/Null404.ino` con las mismas opciones. El panel incorpora [omggif 1.0.10](https://github.com/deanm/omggif) con su licencia incluida en web/omggif.js.
 
-El instalador publicado en esta revisión incluye el ejecutable de bandeja estable de la revisión `62816b8` (SHA-256 `2c44cca165306d8b8cbdd5d46b9f7e9e5435d6944465dc6608cf4b9af6f4012a`). Para empaquetar una copia ya compilada, colócala en `build/Null404.exe`, ejecuta `tools/build-uninstaller.ps1` y luego `tools/build-installer.ps1`.
+Las pruebas de Codex usan registros sintéticos e incluyen preguntas asíncronas, permisos, respuestas de otras herramientas, lectura parcial, interrupciones y caducidad. Para empaquetar una copia ya compilada, colócala en `build/Null404.exe`, ejecuta `tools/build-uninstaller.ps1` y luego `tools/build-installer.ps1`.
 
 Las pruebas de archivos verifican el chip, los hashes y checksums del arranque y la aplicación, la presencia del EXE exacto y el resumen del panel. Para validar físicamente comprueba orientación y colores del LCD, LED RGB, botón, conexión y reconexión USB, descarga con y sin tarjeta, reproducción de GIF y segundo arranque. Comprueba también los cambios entre editor, navegador, reposo y bloqueo de Windows.
