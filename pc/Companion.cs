@@ -123,6 +123,24 @@ partial class Companion : ApplicationContext {
     bool ready, autoFind=true;
     readonly string portFile=Path.Combine(Root,"port.txt");
     int ticks, attempts;
+    readonly UsbWatch link=new UsbWatch();
+    string usbMessage="Buscando a Null";
+    void UsbMessage(string message){
+        if(usbMessage==message)return;
+        usbMessage=message;
+        // Only a status and port. Never store telemetry, challenges or the boot token.
+        try{File.WriteAllText(Path.Combine(Root,"usb-status.txt"),message);}catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    void LostPort(string reason){
+        ClosePort();
+        UsbMessage(reason+" "+chosen);
+        icon.Text="404 | "+usbMessage;
+        bool present=true;
+        try{present=SerialPort.GetPortNames().Contains(chosen);}catch(IOException){}
+        if(autoFind || !present){
+            autoFind=true;chosen="";
+        }
+    }
     static readonly string PrivateMode=Path.Combine(Root,"activity-off");
     bool detect=!File.Exists(PrivateMode);
     int demo=-1;
@@ -135,7 +153,7 @@ partial class Companion : ApplicationContext {
     }
     void ClosePort() {
         if(port!=null) {try {port.Dispose();}catch{} port=null;}
-        progress=null;
+        progress=null;link.Clear();
         if(planBoot!=null)PlanResult("Se perdió la conexión. Comprueba el estado al reconectar.",false);
         desktop.Connected(false);
         if(sessions!=null)sessions.Enable(false);
@@ -147,22 +165,23 @@ partial class Companion : ApplicationContext {
             PlanResult("Sin confirmación. Revisa el menú antes de reiniciar.",false);
         if(ticks++%60==0) CheckSite();
         if(chosen=="" && autoFind && ticks%5==1)chosen=Integrations.FindPort();
-        if(chosen=="") return;
+        if(chosen==""){if(autoFind)UsbMessage("Buscando a Null");return;}
         try {
             if(port==null) {
                 if(ticks%3!=1) return;
                 port=new SerialPort(chosen,115200){ReadTimeout=150,WriteTimeout=250,DtrEnable=true};
-                port.Open(); attempts=0;
+                port.Open();attempts=0;
+                UsbMessage("Sincronizando "+chosen);
             }
             Receive();
             if(!ready) {
-                    if(++attempts>6) {
-                        ClosePort();icon.Text="404 | Sin respuesta de Null en "+chosen;
-                        if(autoFind)chosen="";
-                    }
-                    return;
+                if(++attempts>5)LostPort("Sin respuesta en");
+                return;
             }
-            if(autoFind) {
+            if(link.Expired()){
+                LostPort("Sin respuesta en");return;
+            }
+            if(autoFind && link.Verified) {
                 File.WriteAllText(portFile,chosen);
                 autoFind=false;
             }
@@ -181,13 +200,17 @@ partial class Companion : ApplicationContext {
             int[] usage=ReadUsage();
             bool sceneDemo=demo>=0;
             string scene=Scene();
-            bool canRespond=boardV2 && !Activity.Locked && File.Exists(ButtonPath) && File.ReadAllText(ButtonPath).Trim()==chosen;
+            bool canRespond=link.Verified && boardV2 && !Activity.Locked && File.Exists(ButtonPath) && File.ReadAllText(ButtonPath).Trim()==chosen;
             lock(gate){enabled=canRespond;}
             ServiceButton();
             port.WriteLine(Json.Serialize(new {v=1,cpu=cpu,ram=mem.load,clock=DateTime.Now.ToString("HH':'mm"),
-                codex=a,cxQuestion=local=="question",claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene,sceneDemo=sceneDemo}));
+                codex=a,cxQuestion=local=="question",claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene,sceneDemo=sceneDemo,sync=link.Send()}));
+            UsbMessage(!link.Verified?"Sincronizando "+chosen:CurrentSave()?
+                (link.HasEcho?"USB verificado · ":"USB conectado · ")+chosen:"Sin ficha en "+chosen);
             icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}% | {3}",chosen,cpu,mem.load,scene);
-        } catch {ClosePort(); icon.Text="404 | Esperando "+chosen;}
+        } catch(UnauthorizedAccessException){LostPort("Sin acceso a");}
+          catch(TimeoutException){LostPort("Sin respuesta en");}
+          catch(Exception){LostPort("Reintentando en");}
     }
     static int CommitCount() {
         string path=Path.Combine(Root,"commits.txt");
@@ -263,7 +286,7 @@ partial class Companion : ApplicationContext {
                 ClosePort();autoFind=true;chosen=Integrations.FindPort();
                 icon.Text="404 | Buscando a Null";
             });
-            menu.Items.Add("Desconectar",null,(o,args)=>{ClosePort();chosen="";autoFind=false;File.Delete(portFile);icon.Text="404 | Desconectado";});
+            menu.Items.Add("Desconectar",null,(o,args)=>{ClosePort();chosen="";autoFind=false;UsbMessage("Desconectado");File.Delete(portFile);icon.Text="404 | Desconectado";});
             menu.Items.Add("Abrir carpeta de configuración",null,(o,args)=>Process.Start("explorer.exe","\""+Root+"\""));
             menu.Items.Add("Salir",null,(o,args)=>ExitThread());
         };
@@ -275,11 +298,11 @@ partial class Companion : ApplicationContext {
     }
     protected override void ExitThreadCore() {
         Microsoft.Win32.SystemEvents.SessionSwitch-=Activity.Session;
-        timer.Stop();if(guild!=null)guild.Dispose(); ClosePort();icon.Visible=false;icon.Dispose();base.ExitThreadCore();
+        timer.Stop();UsbMessage("404 cerrado");if(guild!=null)guild.Dispose(); ClosePort();icon.Visible=false;icon.Dispose();base.ExitThreadCore();
     }
     [STAThread] static int Main(string[] args) {
         if(args.Length==1 && args[0]=="--test")
-            return ProgressTests() && Decision("")=="" && Decision("allow").Contains("allow") && Decision("deny").Contains("deny") && !ValidPress("BTN other allow","current") && ValidPress("BTN current deny","current") && DesktopAlerts.Test() && Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
+            return GuildWindow.CheckLooks() && UsbWatch.Test() && ProgressTests() && Decision("")=="" && Decision("allow").Contains("allow") && Decision("deny").Contains("deny") && !ValidPress("BTN other allow","current") && ValidPress("BTN current deny","current") && DesktopAlerts.Test() && Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
                 Usage(Json.DeserializeObject("{\"context_window\":{\"total_input_tokens\":123},\"rate_limits\":{\"five_hour\":{\"used_percentage\":40}}}")).SequenceEqual(new[]{123,-1,40}) ? 0 : 1;
         Directory.CreateDirectory(Root);
         if(args.Length>0) {

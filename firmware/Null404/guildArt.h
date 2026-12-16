@@ -31,7 +31,7 @@ void characterPage(){
   int lvl=petLevel(),rank=Guild::rank(lvl);
   box(5,18,53,49,0x29ac);box(7,20,49,45,0x1930);
   glint(49,26,2,GOLD);glint(13,50,2,MINT);
-  cat(9,24);if(badgeCount()==9)crown(22,18);
+  cat(9,24,rank);if(badgeCount()==9)crown(22,18);
   label(65,19,"NV "+String(lvl),GOLD,2);
   label(65,38,Guild::Titles[rank],MINT);
   label(65,50,String(experience)+" XP",WHITE);
@@ -85,12 +85,14 @@ void drawAward(const Guild::Award &a,uint32_t t){
     center(3,a.demo?"DEMO / SUBES DE NIVEL":"SUBES DE NIVEL!",DARK);
     box(8,65,58,4,0x9b2b);box(12,63,50,3,GOLD);box(16,63,41,1,WHITE);
     int jump=abs(6-int(t/65%12));
-    cat(12,24-jump);crown(25,19-jump);
+    bool evolved=Guild::rank(lvl)!=Guild::rank(Guild::level(a.before));
+    cat(12,24-jump,Guild::rank(lvl));crown(25,19-jump);
     label(78,22,"NV "+String(lvl),GOLD,2);
     label(78,42,Guild::Titles[Guild::rank(lvl)],MINT);
     label(78,54,delta,WHITE);
     box(0,70,160,16,PANEL);
-    if(a.demo)center(74,"Prueba sin guardar",LILAC);
+    if(evolved && t<2200)center(74,"NUEVO ASPECTO!",GOLD);
+    else if(a.demo)center(74,"Prueba sin guardar",LILAC);
     else if(a.badge>=0 && t>=3000)center(74,Guild::Badges[a.track][a.badge],GOLD);
     else center(74,xpSource(a)+(a.bonus?" + medalla":"")+" / "+delta,MINT);
     return;

@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Text.RegularExpressions;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
@@ -17,13 +19,13 @@ partial class Companion {
             };
         }
         guild.SelectPage(guide);
-        guild.RefreshSave(CurrentSave()?progress:null);
+        guild.RefreshSave(CurrentSave()?progress:null,usbMessage);
         if(!guild.Visible)guild.Show();
         if(guild.WindowState==FormWindowState.Minimized)guild.WindowState=FormWindowState.Normal;
         guild.Activate();
     }
     void UpdateGuild(){
-        if(guild!=null && !guild.IsDisposed)guild.RefreshSave(CurrentSave()?progress:null);
+        if(guild!=null && !guild.IsDisposed)guild.RefreshSave(CurrentSave()?progress:null,usbMessage);
     }
     sealed class GuildWindow:Form {
         internal event Action Preview;
@@ -37,9 +39,10 @@ partial class Companion {
         static readonly string[,] Badges={{"Barista","Doble carga","Café infinito"},
             {"Sin distracciones","Modo monje","Maestro zen"},{"Primera rama","Revisor","Guardián de main"}};
         static readonly string[] Tracks={"Cafés","Pomodoros","Commits"};
-        readonly Button medals,guide,preview;
-        bool reading,connected;
+        readonly Button medals,guide,evolution,preview;
+        bool reading,connected,looks;
         SaveStatus data;
+        string linkText;
         internal GuildWindow(){
             Text="404  /  Ficha de Null";
             StartPosition=FormStartPosition.CenterScreen;
@@ -49,6 +52,8 @@ partial class Companion {
             BackColor=Ink;DoubleBuffered=true;
             medals=Tab("Medallas",24,224,112);
             guide=Tab("Guía de XP",145,224,120);
+            evolution=Tab("Evolución",274,224,124);
+            evolution.Click+=(s,e)=>SelectLooks();
             preview=Tab("Probar subida en Null",414,224,198);
             medals.Click+=(s,e)=>SelectPage(false);guide.Click+=(s,e)=>SelectPage(true);
             preview.Enabled=false;
@@ -63,14 +68,21 @@ partial class Companion {
             Controls.Add(b);return b;
         }
         internal void SelectPage(bool help){
-            reading=help;
+            reading=help;looks=false;
+            evolution.BackColor=Panel;evolution.ForeColor=Muted;
             medals.BackColor=help?Panel:Lilac;guide.BackColor=help?Lilac:Panel;
             medals.ForeColor=help?Muted:Ink;guide.ForeColor=help?Ink:Muted;
             Invalidate();
         }
-        internal void RefreshSave(SaveStatus s){
-            if(connected==(s!=null) && (s==null || (data.Counts==s.Counts && data.OK==s.OK && data.Pending==s.Pending)))return;
-            connected=s!=null;preview.Enabled=connected;
+        internal void SelectLooks(){
+            SelectPage(false);looks=true;
+            medals.BackColor=Panel;medals.ForeColor=Muted;
+            evolution.BackColor=Lilac;evolution.ForeColor=Ink;
+            Invalidate();
+        }
+        internal void RefreshSave(SaveStatus s,string state){
+            if(linkText==state && connected==(s!=null) && (s==null || (data.Counts==s.Counts && data.OK==s.OK && data.Pending==s.Pending)))return;
+            linkText=state;connected=s!=null;preview.Enabled=connected;
             if(connected)data=s;
             Invalidate();
         }
@@ -86,24 +98,50 @@ partial class Companion {
             Rect(g,c,x-r,y,2*r+2,2);Rect(g,c,x,y-r,2,2*r+2);
             if(r>4)Rect(g,TextColor,x-1,y-1,4,4);
         }
-        static void Portrait(Graphics g,int earned){
+        static readonly string[] Outfits={"Credencial","Pañuelo","Pajarita","Traje de planos","Capa lunar","Manto de fuego","Aura astral"};
+        static readonly string[] Pixels=new string[91];
+        static readonly string Tails;
+        static readonly Color[] Palette={Ink,Ink,Color.FromArgb(65,62,99),Color.FromArgb(251,156,157),Mint,Lilac,Gold,
+            TextColor,Color.FromArgb(248,66,79),Color.FromArgb(69,211,255),Color.FromArgb(255,136,51),
+            Color.FromArgb(37,76,138),Color.FromArgb(183,246,255)};
+        static GuildWindow(){
+            using(var file=typeof(GuildWindow).Assembly.GetManifestResourceStream("looks.h"))
+            using(var reader=new StreamReader(file)){
+                string source=reader.ReadToEnd();
+                var rows=Regex.Matches(source,"\"([.0-9a-c]{14})\"");
+                Tails=Regex.Match(source,"\"([0-9a-c]{7})\"").Groups[1].Value;
+                if(rows.Count!=Pixels.Length || Tails.Length!=7)throw new InvalidDataException("Null artwork");
+                for(int n=0;n<rows.Count;n++)Pixels[n]=rows[n].Groups[1].Value;
+            }
+        }
+        internal static bool CheckLooks(){
+            return Pixels.Length==Ranks.Length*13 && Tails.Length==Ranks.Length;
+        }
+        static Color Pixel(char c,int rank){
+            if(rank==6 && c=='4')return Ink;
+            return Palette[c<='9'?c-'0':c-'a'+10];
+        }
+        static void Sprite(Graphics g,int rank,int x,int y,int z){
+            Rect(g,Ink,x+11*z,y+11*z,6*z,2*z);
+            Rect(g,Ink,x+16*z,y+8*z,2*z,5*z);
+            Rect(g,Pixel(Tails[rank],rank),x+16*z,y+8*z,2*z,z);
+            for(int i=0;i<13;i++)for(int j=0;j<14;j++){
+                char c=Pixels[rank*13+i][j];
+                if(c!='.')Rect(g,Pixel(c,rank),x+z*j,y+i*z,z,z);
+            }
+            if(rank>=5)Star(g,x+15*z,y+4*z,z-1,rank==6?Mint:Gold);
+        }
+        static void Portrait(Graphics g,int earned,int rank){
             using(var bg=new LinearGradientBrush(new Point(24,56),new Point(166,202),
                 Color.FromArgb(53,45,104),Color.FromArgb(37,71,91)))g.FillRectangle(bg,24,56,148,148);
             for(int i=0;i<36;i++)Rect(g,i%2==0?Lilac:Mint,30+i*53%132,62+i*43%99,2,2);
             Star(g,44,86,5,Gold);Star(g,130,73,3,Lilac);Star(g,152,125,4,Mint);
             Rect(g,Ink,24,177,148,27);Rect(g,Track,24,175,148,4);
             Rect(g,Lilac,48,175,96,3);
-            string[] cat={"11          11","1211      1121","13221111112231","13222222222231",
-                "12222222222221","12442222224421","12442233224421","12222222222221",
-                " 111222222111 ","  1222222211  ","  1555555551  ","  1222662221  ",
-                "  1441221441  ","  1111111111  "};
-            Color[] colors={Ink,Ink,Color.FromArgb(65,62,99),Color.FromArgb(251,156,157),Mint,Lilac,Gold};
-            Rect(g,Ink,113,157,31,9);Rect(g,Ink,136,137,9,25);Rect(g,Lilac,136,136,9,7);
-            for(int i=0;i<cat.Length;i++)for(int j=0;j<cat[i].Length;j++)
-                if(cat[i][j]!=' ')Rect(g,colors[cat[i][j]-'0'],52+6*j,91+i*6,6,6);
+            Sprite(g,rank,49,97,6);
             if(earned>=3){Rect(g,Gold,33,160,14,15);Rect(g,Mint,39,144,3,16);Rect(g,Mint,32,146,8,7);Rect(g,Mint,42,141,7,9);}
             if(earned>=6){Rect(g,Gold,147,151,15,13);Rect(g,Gold,153,163,4,10);Rect(g,Gold,149,172,13,3);}
-            if(earned==9){Rect(g,Gold,76,88,36,9);for(int i=0;i<3;i++)Rect(g,Gold,76+15*i,78,6,12);}
+            if(earned==9){Rect(g,Gold,73,92,36,9);for(int i=0;i<3;i++)Rect(g,Gold,73+15*i,82,6,12);}
         }
         static void Medal(Graphics g,int x,int y,Color color,bool unlocked){
             var c=unlocked?color:Track;
@@ -121,14 +159,14 @@ partial class Companion {
             for(int i=0;i<3;i++)for(int j=0;j<3;j++)if(n[i]>=Goals[i,j])earned++;
             Star(g,31,27,6,Mint);
             Word(g,"404   /   GREMIO DE NULL",49,19,15,Muted,true,true);
-            string status=!connected?"Sin conexión USB":!data.OK?"Error al guardar":data.Pending?"Borrado pendiente":"USB conectado";
-            Word(g,status,474,17,14,connected && data.OK && !data.Pending?Mint:Gold,true);
+            string status=connected && !data.OK?"Error al guardar":connected && data.Pending?"Borrado pendiente":linkText;
+            Word(g,status,397,17,14,connected && data.OK && !data.Pending?Mint:Gold,true);
             Rect(g,Panel,24,56,588,148);
-            Portrait(g,earned);
+            Portrait(g,earned,rank);
             if(data!=null){
                 Word(g,earned+" / 9 MEDALLAS",46,184,13,Lilac,true,true);
-                Word(g,"Null",194,67,30,TextColor,true);
-                Word(g,Ranks[rank],268,78,17,Lilac,true);
+                Word(g,connected?"Null":"Última ficha",194,67,30,TextColor,true);
+                Word(g,Ranks[rank],connected?268:385,78,17,Lilac,true);
                 Word(g,"NV "+lvl.ToString("00"),509,75,22,Gold,true,true);
                 Word(g,xp+" XP en total",195,115,15,TextColor,true);
                 Word(g,lvl==99?"Nivel máximo":(20-xp%20)+" XP para subir",451,115,15,Mint,true);
@@ -136,9 +174,29 @@ partial class Companion {
                 Word(g,rank==6?"Has alcanzado el último rango.":"Siguiente rango   /   "+Ranks[rank+1]+" en el nivel "+Levels[rank+1],195,167,14,Muted);
             }else{
                 Word(g,"Null está de viaje",195,89,25,TextColor,true);
-                Word(g,"Conecta la placa para consultar su ficha.",195,134,16,Muted);
+                Word(g,linkText.StartsWith("Sin respuesta")?"Reconecta el cable si el aviso persiste.":
+                    linkText.StartsWith("Sin acceso")?"Cierra otros programas que usen el puerto.":
+                    linkText.StartsWith("Sin ficha")?"Actualiza el firmware de Null.":
+                    "Conecta la placa para consultar su ficha.",195,134,15,Muted);
             }
-            if(reading){
+            if(looks){
+                for(int i=0;i<7;i++){
+                    int x=24+(i%4)*149,y=277+(i/4)*124;
+                    bool here=data!=null && i==rank;
+                    Rect(g,here?Track:Panel,x,y,141,116);
+                    if(here)Rect(g,Mint,x,y,141,3);
+                    Word(g,"NV "+Levels[i],x+9,y+9,12,here?Mint:Gold,true,true);
+                    if(data!=null && i<=rank)Star(g,x+125,y+15,4,Mint);
+                    Sprite(g,i,x+49,y+24,3);
+                    Word(g,Ranks[i],x+10,y+69,15,TextColor,true);
+                    Word(g,Outfits[i],x+10,y+91,13,Muted);
+                }
+                Star(g,480,425,5,Mint);
+                Word(g,"Desbloqueado",495,416,13,Mint,true);
+                Word(g,"Null cambia al",476,451,14,Muted);
+                Word(g,"subir de rango.",476,470,14,Muted);
+                Word(g,"La corona se gana con las 9 medallas y se conserva al cambiar de aspecto.",24,526,13,Muted);
+            }else if(reading){
                 string[] titles={"Editor o terminal","Commit","Pomodoro","Medalla nueva"};
                 string[] hints={"Por minuto acumulado con detección activa.","Al aumentar el contador Git con Null conectado.","Al terminar 25 minutos en la pantalla FOCUS.","Una vez por objetivo alcanzado desde la actualización."};
                 int[] amounts={1,5,10,5};

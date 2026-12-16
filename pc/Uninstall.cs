@@ -23,7 +23,7 @@ internal static class Uninstall {
         if(!String.IsNullOrEmpty(startup))RemoveLink(Path.Combine(startup,ShortcutName),exe);
         if(!String.IsNullOrEmpty(programs))RemoveLink(Path.Combine(programs,"Desinstalar "+ShortcutName),Path.Combine(root,"Desinstalar-404.exe"));
         File.Delete(exe);
-        foreach(string name in new[]{"port.txt","codex-sessions.txt","button-port.txt","desktop-alerts.txt","desktop-check.txt",
+        foreach(string name in new[]{"port.txt","usb-status.txt","codex-sessions.txt","button-port.txt","desktop-alerts.txt","desktop-check.txt",
             "activity-off","usage.json","claude.example.json","codex.example.json","usage.example.json"}){
             string file=Path.Combine(root,name);
             if(File.Exists(file))File.Delete(file);

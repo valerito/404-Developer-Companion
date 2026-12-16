@@ -40,12 +40,14 @@ void mug(int x,int y){
 void sleepingCat(){
   int breath=(now/900)%2;
   screen.fillRoundRect(58,38-breath,54,22+breath,10,DARK);
-  box(65,36,32,21,0x296a);
+  int rank=Guild::rank(petLevel());
+  uint16_t fur=furColor(Looks::sprites[rank][4][3],rank);
+  box(65,36,32,21,fur);
   for(int i=0;i<9;i++){
-    box(65,28+i,i+1,1,0x296a);box(96-i,28+i,i+1,1,0x296a);
+    box(65,28+i,i+1,1,fur);box(96-i,28+i,i+1,1,fur);
   }
-  box(69,44,8,2,MINT);box(86,44,8,2,MINT);box(79,48,4,2,0xfbf4);
-  screen.fillRoundRect(58,51,58,11,4,LILAC);
+  box(69,44,8,2,furColor('4',rank));box(86,44,8,2,furColor('4',rank));box(79,48,4,2,0xfbf4);
+  screen.fillRoundRect(58,51,58,11,4,furColor(Looks::tails[rank],rank));
   for(int i=0;i<5;i++)box(64+i*11,52,3,9,0x8398);
   label(101,32-(now/250)%5,"z",WHITE);label(110,19-(now/300)%4,"Z",LILAC,2);
 }
@@ -81,7 +83,7 @@ void room(){
   else{
     bool keying=mode=="code" || mode=="shell" || mode=="git";
     int y=22-((party?5:mode=="music"?3:keying?1:0)*phase);
-    cat(64,y);
+    cat(64,y,Guild::rank(petLevel()));
     if(mode=="web" || mode=="git")glasses(y);
     if(mode=="music" || mode=="chat"){
       box(65,y-3,40,4,LILAC);

@@ -33,6 +33,14 @@ Se reconoce la aplicación en primer plano por su proceso y se consulta el tiemp
 
 Null tiene **168 frases en 21 grupos**. Cada situación tiene ocho frases que se barajan por separado. Cuando vuelves al editor después de una reunión, Null sigue con las que aún le quedaban para ese contexto. Al reiniciar la placa empieza un nuevo reparto.
 
+## Los siete aspectos de Null
+
+Abre la ficha con doble clic en el gato de Windows y elige **Evolución**. La tarjeta resaltada muestra el aspecto actual y las estrellas marcan los rangos que ya conseguiste. Los siguientes se pueden ver sin tocar tu partida.
+
+![Evolución de Null con datos simulados](docs/evolucion.png)
+
+La credencial de Becario da paso al pañuelo de Junior, la pajarita de Senior, el traje azul de Arquitecto, la capa lunar de Maestro, el manto de fuego de Leyenda y el aura astral de Gato mítico. El aspecto depende de la XP guardada. La corona por las nueve medallas puede combinarse con cualquier rango.
+
 ## El gremio de Null
 
 ![Ficha, logros, guía y ejemplos de premios en la pantalla](docs/gremio.png)
@@ -95,6 +103,16 @@ El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp
 4. 404 busca automáticamente el puerto USB de Espressif. Si hay varias placas o no aparece la hora en el LCD, elige el COM desde la bandeja. La app recuerda el puerto y espera la línea `NULL404/1` antes de enviar datos cada segundo. Es una identificación de protocolo, sin autenticación criptográfica. Si cambias de puerto, vuelve a seleccionarlo. Para reprogramar, elige Desconectar.
 5. Reinicia los agentes que ya estaban abiertos. Si Codex pide revisar los hooks, escribe **/hooks** en la CLI y acepta las entradas de Null404.exe que hayas comprobado. Prueba con una tarea. Es normal que AGENTS muestre idle cuando no hay actividad.
 6. Para desinstalar, pulsa con el botón derecho en el gato y elige **Salir**. Busca **Desinstalar 404 Developer Companion** en Inicio y confirma. Si lo necesitas, también puedes abrir [Desinstalar-404.exe](dist/Desinstalar-404.exe). El desinstalador quita la aplicación, sus accesos de escritorio e Inicio, sus preferencias y sus entradas en Codex y Claude Code. Deja los demás ajustes, las copias de seguridad, url.txt, el contador de commits y la placa intactos. Reinicia los agentes que estuvieran abiertos. El propio desinstalador queda en `%LOCALAPPDATA%\Null404` y puedes borrarlo después.
+
+### Comprobar la conexión
+
+En la ficha y en el menú, **USB verificado** significa que la aplicación ha recibido una respuesta reciente a los datos del PC y puede leer la partida. La placa devuelve en `LINK1` el número del último mensaje de actividad que entendió. Con firmware anterior se muestra **USB conectado** si la placa envía su ficha, sin esta comprobación de ida y vuelta.
+
+Si la comunicación se interrumpe, la aplicación vuelve a abrir el puerto al cabo de varios intentos sin respuesta. Mientras tanto, **Última ficha** indica que los datos son anteriores al corte. El archivo local `usb-status.txt` conserva solo el último estado de conexión y el puerto, sin datos de actividad.
+
+* **Sin acceso** suele indicar que otro programa tiene abierto el COM. Cierra el monitor serie o la herramienta de grabación.
+* Si persiste **Sin respuesta** y el reloj de la placa muestra guiones, desconecta el USB cinco segundos y vuelve a enchufarlo. Al volver a encender se aplicará cualquier borrado que hubieras dejado programado.
+* Si elegiste **Desconectar**, pulsa **Buscar a Null por USB** en el menú de 404 para reanudar la búsqueda.
 
 ## Usar BOOT
 

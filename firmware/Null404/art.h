@@ -13,31 +13,26 @@ void header(){
 void bar(int x,int y,int w,int pct,uint16_t c){
   box(x,y,w,5,PANEL);box(x,y,w*pct/100,5,c);
 }
-void cat(int x,int y){
-  const char* sprite[]={
-    "11          11",
-    "1211      1121",
-    "13221111112231",
-    "13222222222231",
-    "12222222222221",
-    "12442222224421",
-    "12442233224421",
-    "12222222222221",
-    " 111222222111 ",
-    "  1222222221  ",
-    "  1222222221  ",
-    "  1441221441  ",
-    "  1111111111  "
-  };
-  uint16_t colors[]={0,DARK,0x296a,0xfbf4,failed?RED:MINT};
+#include "looks.h"
+uint16_t furColor(char code,int rank){
+  const uint16_t colors[]={0,DARK,0x296a,0xfbf4,uint16_t(failed?RED:rank==6?0x4011:MINT),
+      LILAC,GOLD,WHITE,0xf209,0x3e9f,0xfba2,0x1990,0xb7bf};
+  return colors[Looks::index(code)];
+}
+void cat(int x,int y,int rank){
+  const auto &sprite=Looks::sprites[rank];
   int dy=(now/(busy?170:650))%2;
   for(int j=0;j<13;j++)for(int i=0;i<14;i++){
-    char k=sprite[j][i];if(k==' ')continue;
-    if(j==5 && now%3800<170 && k=='4')k='2';
-    box(x+i*3,y+j*3+(j<9?dy:0),3,3,colors[k-'0']);
+    char k=sprite[j][i];if(k=='.')continue;
+    if(j==5 && now%3800<170 && k=='4')k=rank==6?'c':rank==3?'b':'2';
+    box(x+i*3,y+j*3+(j<9?dy:0),3,3,furColor(k,rank));
   }
   box(x+34,y+33,18,5,DARK);box(x+49,y+24+dy*3,5,12,DARK);
-  box(x+49,y+23+dy*3,5,3,LILAC);
+  box(x+49,y+23+dy*3,5,3,furColor(Looks::tails[rank],rank));
+  if(rank>=5){
+    int sx=x+44,sy=y+4+(now/200)%10;
+    box(sx,sy-2,1,5,WHITE);box(sx-2,sy,5,1,rank==6?MINT:GOLD);
+  }
 }
 void robot(int x,int y,String state,uint16_t c){
   bool active=state=="working" || state=="thinking";
@@ -63,7 +58,7 @@ void welcome(){
     if(t>16900)for(int i=0;i<16;i++)box(x-15+i*2,36+abs(i%6-3)*2,3,3,BG);
     center(68,"Instalando becario...",GOLD);
   }else if(t<24200){
-    cat(56,7);center(52,"Soy Null.",MINT);
+    cat(56,7,0);center(52,"Soy Null.",MINT);
     center(64,"Alguien tendra");center(74,"que trabajar.");
   }else if(t<28000){
     center(13,"FELIZ",GOLD,2);center(37,"AMIGO INVISIBLE",WHITE);center(55,"2026",MINT,2);

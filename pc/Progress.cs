@@ -32,7 +32,7 @@ partial class Companion {
     DateTime deadline;
     const string ProgressTitle="404 · Progreso de Null";
     bool CurrentSave(){
-        return ready && progress!=null && (DateTime.UtcNow-progress.Seen).TotalSeconds<4;
+        return ready && link.Verified && progress!=null && (DateTime.UtcNow-progress.Seen).TotalSeconds<4;
     }
     void PlanResult(string text,bool success){
         planBoot=null;
@@ -53,7 +53,8 @@ partial class Companion {
     void ProgressMenu(ContextMenuStrip menu){
         menu.Items.Add(new ToolStripSeparator());
         bool connected=CurrentSave();
-        menu.Items.Add(connected?progress.Counts:"Progreso · conecta Null con firmware actualizado").Enabled=false;
+        menu.Items.Add(usbMessage).Enabled=false;
+        if(connected)menu.Items.Add(progress.Counts).Enabled=false;
         if(connected && !progress.OK)menu.Items.Add("No se pudo guardar en la placa").Enabled=false;
         if(connected && progress.Pending)menu.Items.Add("Borrado pendiente al reiniciar").Enabled=false;
         var item=new ToolStripMenuItem(planBoot!=null?"Esperando confirmación de Null…":

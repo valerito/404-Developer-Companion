@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../firmware/Null404/rpg.h"
+#include "../firmware/Null404/looks.h"
 
 uint32_t now=0;
 uint32_t esp_random(){
@@ -38,6 +39,15 @@ void phrases(){
 }
 int main(){
     phrases();
+    for(int r=0;r<7;r++){
+        assert(strchr("0123456789abc",Looks::tails[r]));
+        for(auto &row:Looks::sprites[r]){
+            assert(strlen(row)==14 && strspn(row,".0123456789abc")==14);
+        }
+        for(int p=0;p<r;p++)
+            assert(memcmp(Looks::sprites[p],Looks::sprites[r],sizeof Looks::sprites[r]));
+    }
+    puts("OK  seven different rank sprites, valid dimensions and colours");
     assert(level(0)==1 && level(19)==1 && level(20)==2 && level(1959)==98);
     assert(level(1960)==99 && level(9999)==99);
     for(int i=0;i<7;i++){

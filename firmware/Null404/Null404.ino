@@ -59,6 +59,7 @@ void act() {
   }
 }
 #include "alerts.h"
+int lastSync=0;
 void parseLine(){
   JsonDocument d;
   if(deserializeJson(d,line))return;
@@ -71,6 +72,7 @@ void parseLine(){
   }
   if(d["ask"].is<const char*>()){readAlert(d);return;}
   if(d["v"]!=1 || !d["cpu"].is<int>() || !d["ram"].is<int>())return;
+  lastSync=d["sync"]|0;
   cpu=constrain(d["cpu"].as<int>(),0,100); ram=constrain(d["ram"].as<int>(),0,100);
   site=d["site"]|-1;
   int total=max(0,d["commits"]|0);
@@ -97,8 +99,16 @@ void parseLine(){
   lastData=now; online=true;
 }
 void usb(){
-  static uint32_t hello=0;
-  if(now-hello>=1000 && Serial) {Serial.print("NULL404/1\nNULL404/BUTTON2\n");progressStatus();hello=now;}
+  static uint32_t hello=0,rearm=0;
+  // Re-arm the C6 USB interrupts if a host goes silent. No reset, USB
+  // detach or write to the save log. Keep the port open for esptool.
+  if(!online && now-rearm>=10000 && !Serial.available()){
+    Serial.begin(115200);rearm=now;line="";
+  }
+  if(now-hello>=1000 && Serial){
+    Serial.printf("NULL404/1\nNULL404/BUTTON2\nLINK1 %d\n",lastSync);
+    progressStatus();hello=now;
+  }
   for(int n=0;n<512 && Serial.available();n++){
     char ch=Serial.read();
     if(ch=='\n'){parseLine();line="";}
@@ -106,7 +116,7 @@ void usb(){
   }
   expireRequest();
   if(reward && now-awardAt>=5500)reward=false;
-  if(online && now-lastData>5000){online=false;activity="off";codex=claude="idle";site=-1;pcTime="--:--";}
+  if(online && now-lastData>5000){online=false;lastSync=0;rearm=now;line="";activity="off";codex=claude="idle";site=-1;pcTime="--:--";}
   bool ask=codex=="approval" || claude=="approval";
   // Null signals permission requests without leaving the selected screen.
   waiting=ask;
@@ -153,6 +163,9 @@ void button(){
 void setup(){
   pinMode(9,INPUT_PULLUP);pinMode(4,OUTPUT);digitalWrite(4,HIGH);
   pinMode(14,OUTPUT);digitalWrite(14,HIGH);
+  // A BOOT prompt and telemetry may arrive together during a draw or save.
+  Serial.setRxBufferSize(2048);
+  Serial.setTxTimeoutMs(25);
   Serial.begin(115200);
   loadProgress();
   WiFi.persistent(false);
