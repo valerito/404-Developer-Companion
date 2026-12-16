@@ -121,6 +121,16 @@ class Companion : ApplicationContext {
     string chosen="", buffer="";
     bool ready;
     int ticks, attempts;
+    static readonly string PrivateMode=Path.Combine(Root,"activity-off");
+    bool detect=!File.Exists(PrivateMode);
+    int demo=-1;
+    readonly string[] scenes={"code","web","shell","ai","chat","music","art","git","rest","sleep","desk"};
+    string Scene() {
+        if(demo<0) return detect ? Activity.Current() : "off";
+        string current=scenes[demo/4];
+        if(++demo==scenes.Length*4) demo=-1;
+        return current;
+    }
     void ClosePort() {
         if(port!=null) {try {port.Dispose();}catch{} port=null;}
         ready=false; buffer="";
@@ -147,10 +157,11 @@ class Companion : ApplicationContext {
             string a=State("codex"), b=State("claude");
             int cpu=Cpu();
             int[] usage=ReadUsage();
+            string scene=Scene();
             port.DiscardInBuffer();
             port.WriteLine(Json.Serialize(new {v=1,cpu=cpu,ram=mem.load,clock=DateTime.Now.ToString("HH':'mm"),
-                codex=a,claude=b,site=site,commits=CommitCount(),usage=usage}));
-            icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}%",chosen,cpu,mem.load);
+                codex=a,claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene}));
+            icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}% | {3}",chosen,cpu,mem.load,scene);
         } catch {ClosePort(); icon.Text="404 | Esperando "+chosen;}
     }
     static int CommitCount() {
@@ -160,6 +171,7 @@ class Companion : ApplicationContext {
     Companion() {
         string pref=Path.Combine(Root,"port.txt");
         if(File.Exists(pref)) chosen=File.ReadAllText(pref).Trim();
+        Microsoft.Win32.SystemEvents.SessionSwitch+=Activity.Session;
         icon.Icon=SystemIcons.Application;
         icon.Text="404 | Elige el puerto USB";
         var menu=new ContextMenuStrip();
@@ -172,6 +184,14 @@ class Companion : ApplicationContext {
                     ClosePort();chosen=name;File.WriteAllText(pref,name);icon.Text="404 | Esperando "+name;
                 });
             }
+            menu.Items.Add(new ToolStripSeparator());
+            var toggle=new ToolStripMenuItem("Devagotchi · detectar actividad"){Checked=detect};
+            toggle.Click+=(o,args)=>{
+                if(detect) File.WriteAllText(PrivateMode,"off"); else File.Delete(PrivateMode);
+                detect=!detect;demo=-1;
+            };
+            menu.Items.Add(toggle);
+            menu.Items.Add(demo<0?"Probar animaciones (44 s)":"Detener prueba",null,(o,args)=>{demo=demo<0?0:-1;});
             menu.Items.Add("Desconectar",null,(o,args)=>{ClosePort();chosen="";File.Delete(pref);icon.Text="404 | Desconectado";});
             menu.Items.Add("Abrir carpeta de configuración",null,(o,args)=>Process.Start("explorer.exe","\""+Root+"\""));
             menu.Items.Add("Salir",null,(o,args)=>ExitThread());
@@ -182,11 +202,12 @@ class Companion : ApplicationContext {
         timer.Interval=1000;timer.Tick+=(s,e)=>Tick();timer.Start();
     }
     protected override void ExitThreadCore() {
+        Microsoft.Win32.SystemEvents.SessionSwitch-=Activity.Session;
         timer.Stop(); ClosePort();icon.Visible=false;icon.Dispose();base.ExitThreadCore();
     }
     [STAThread] static int Main(string[] args) {
         if(args.Length==1 && args[0]=="--test")
-            return EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
+            return Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
                 Usage(Json.DeserializeObject("{\"context_window\":{\"total_input_tokens\":123},\"rate_limits\":{\"five_hour\":{\"used_percentage\":40}}}")).SequenceEqual(new[]{123,-1,40}) ? 0 : 1;
         Directory.CreateDirectory(Root);
         if(args.Length>0) {
@@ -206,7 +227,7 @@ class Companion : ApplicationContext {
         using(var mutex=new Mutex(true,@"Local\Null404.Tray",out first)) {
             if(!first) { MessageBox.Show("Null ya está en la bandeja. Sal de la aplicación antes de actualizar.");return 0;}
             if(!Application.ExecutablePath.Equals(Installed,StringComparison.OrdinalIgnoreCase)) {
-                if(MessageBox.Show("¿Instalar 404 en tu perfil de Windows y crear un acceso en el escritorio?\n\nEnvía CPU, RAM y hora por el COM que elijas. Las integraciones son opcionales. No se inicia con Windows.",
+                if(MessageBox.Show("¿Instalar 404 en tu perfil de Windows y crear un acceso en el escritorio?\n\nEnvía CPU, RAM, hora y categoría de actividad por USB. Usa la aplicación activa y el tiempo sin interacción. Puedes desactivarlo en la bandeja. Las integraciones son opcionales. No se inicia con Windows.",
                     "404  /  Developer Companion",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) return 0;
                 try {
                     File.Copy(Application.ExecutablePath,Installed,true);

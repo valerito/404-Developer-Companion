@@ -31,10 +31,11 @@ def verify(start, limit):
     assert image[end:end+32] == hashlib.sha256(image[start:end]).digest()
     assert end+32 <= limit
     print(hex(start), 'ESP32-C6 checksum and validation hash OK')
-    return image[start:end]
+    return image[start:end+32]
 
 verify(0,0x8000)
 app = verify(0x10000,0x310000)
+assert (dist / "Null404-app.bin").read_bytes() == app
 assert setup in app
 assert hashlib.sha256(setup).hexdigest().encode() in app
 assert b'%%SHA%%' not in app

@@ -1,6 +1,37 @@
 # 404 — Developer Companion
 
-**Null, un gato de escritorio para quien solo iba a cambiar un color.** Primera versión para la Waveshare ESP32-C6-LCD-1.47 y Windows 10/11 con .NET Framework 4.8. El primer arranque dura unos 20 segundos. El diagnóstico de CSS, el porcentaje de IA y la descarga de un becario son una broma dibujada en la pantalla. No se analiza el PC.
+**Null, un gato de escritorio para quien solo iba a cambiar un color.** Versión Devagotchi para la Waveshare ESP32-C6-LCD-1.47 y Windows 10/11 con .NET Framework 4.8. El primer arranque dura unos 20 segundos. El diagnóstico de CSS, el porcentaje de IA y la descarga de un becario son una broma dibujada en la pantalla. No se analiza el PC.
+
+## Actualizar desde la primera versión
+
+Cierra 404 con **Salir** en la bandeja. Si tienes la primera versión de este repositorio, usa la imagen de aplicación a partir de **0x10000**. Así se conservan el primer arranque, brillo, cafés y Pomodoros de la partición NVS. No borres la flash. Comprueba el COM y sustituye COM7 por el tuyo.
+
+```powershell
+python -m esptool --chip esp32c6 --port COM7 write-flash 0x10000 dist/Null404-app.bin
+```
+
+Después ejecuta el nuevo `dist/Null404-Setup.exe`. Si actualizaste la aplicación directamente, abre el acceso del escritorio. La placa y Windows deben estar actualizados para que funcione la detección. La copia antigua de la tarjeta se ignora al diferir de la integrada.
+
+## Devagotchi
+
+Deja el dispositivo en **NULL**. Windows envía una categoría por segundo y Null reacciona en la misma habitación. Para ver todas las escenas, pulsa con el botón derecho en el icono de la bandeja y elige **Probar animaciones (44 s)**. La prueba termina sola. En ese menú puedes desmarcar **Devagotchi · detectar actividad**.
+
+| En el PC | En la pantalla |
+| --- | --- |
+| PhpStorm, VS Code, Visual Studio, Cursor, Rider y otros editores | Patas sobre las teclas y líneas de código |
+| Chrome, Edge, Firefox y otros navegadores | Gafas y página en movimiento |
+| Terminal, PowerShell, CMD | Tecleo y cursor parpadeante |
+| Codex, Claude o ChatGPT en primer plano | Un robot se acerca a Null |
+| Discord, Teams, Slack, WhatsApp | Auriculares con micrófono y burbuja |
+| Spotify o VLC | Música, ecualizador y baile |
+| Figma, Photoshop o Paint | Boina y pincel |
+| GitHub Desktop, GitKraken o Sourcetree | Gráfico de ramas |
+| 30 segundos sin actividad | Pausa para café |
+| Dos minutos sin actividad o bloqueo de Windows | Siesta y monitor apagado |
+
+Se reconoce la aplicación en primer plano por su proceso y se consulta el tiempo desde la última interacción. Se trata de una aproximación. Si estás leyendo en un editor, Null empieza tecleando. No registra teclas, títulos de ventanas, URLs ni contenido. No identifica qué web tienes abierta ni si Spotify reproduce música en segundo plano. Los estados de agentes en segundo plano y los commits requieren los hooks opcionales de abajo.
+
+Un minuto acumulado en editor o terminal suma 1 XP. Un incremento del contador de commits durante la conexión suma 5 XP y un Pomodoro terminado suma 10 XP. Cada 20 XP se sube un nivel. El progreso se conserva en NVS. Los rangos de LOGROS son Becario, Junior, Senior y Arquitecto. Null reacciona al café, las tareas terminadas, los permisos pendientes, los horarios nocturnos, la CPU al 85 % y la RAM al 90 %.
 
 ## Preparar el regalo
 
@@ -57,7 +88,7 @@ Abre la carpeta de configuración desde la bandeja. La instalación genera ejemp
 "$LOCALAPPDATA/Null404/Null404.exe" --commit
 ```
 
-Reinicia los clientes tras configurar los hooks. Los comandos de evento reciben JSON por entrada estándar. Guardan solo el estado y un identificador de sesión resumido con SHA-256. Se agrupan las sesiones por agente y los estados de actividad caducan a los diez minutos sin eventos. La placa recibe métricas numéricas, hora y estados, sin prompts, claves, rutas, URL ni texto de las tareas. Las solicitudes se aprueban en el PC.
+Reinicia los clientes tras configurar los hooks. Los comandos de evento reciben JSON por entrada estándar. Guardan solo el estado y un identificador de sesión resumido con SHA-256. Se agrupan las sesiones por agente y los estados de actividad caducan a los diez minutos sin eventos. La placa recibe métricas numéricas, categoría de actividad, hora y estados, sin prompts, claves, rutas, URL ni texto de las tareas. Las solicitudes se aprueban en el PC.
 
 ## Panel y galería
 
@@ -88,4 +119,4 @@ python tests/check.py
 
 El script genera el instalador, lo comprueba, incorpora el panel y el EXE en `assets.h` y compila para ESP32C6 Dev Module con USB CDC activo y partición Huge APP. Para usar Arduino IDE, ejecuta primero `.\tools\build.ps1 -AssetsOnly` y abre `firmware/Null404/Null404.ino` con las mismas opciones. El panel incorpora [omggif 1.0.10](https://github.com/deanm/omggif) con su licencia incluida en web/omggif.js.
 
-Las pruebas de archivos verifican el chip, los hashes y checksums del arranque y la aplicación, la presencia del EXE exacto y el resumen del panel. Para validar físicamente comprueba orientación y colores del LCD, LED RGB, botón, conexión y reconexión USB, descarga con y sin tarjeta, reproducción de GIF y segundo arranque. Este paquete inicial no está validado en una placa real.
+Las pruebas de archivos verifican el chip, los hashes y checksums del arranque y la aplicación, la presencia del EXE exacto y el resumen del panel. Para validar físicamente comprueba orientación y colores del LCD, LED RGB, botón, conexión y reconexión USB, descarga con y sin tarjeta, reproducción de GIF y segundo arranque. Comprueba también los cambios entre editor, navegador, reposo y bloqueo de Windows.

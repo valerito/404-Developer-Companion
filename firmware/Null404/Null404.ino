@@ -17,6 +17,14 @@ const char* titles[]={"NULL","AGENTS","SYSTEM","PRODUCTION","LOGROS","RULETA","F
 enum {PET,AGENTS,SYSTEM_PC,SITE,XP,CASINO,FOCUS,CLOCK_PC,GALLERY,INSTALL,TOKENS};
 int usage[3]={-1,-1,-1};
 int page=0, cpu=0, ram=0, site=-1, commits=0, coffees=0, sessions=0, brightness=35;
+String activity="off";
+int experience=0;
+uint32_t awardAt=0, activityTime=0, lastSample=0;
+bool reward=false;
+void gainXP(int amount){
+  int value=min(9999,experience+amount);
+  if(value!=experience){experience=value;prefs.putInt("xp",experience);}
+}
 String codex="idle", claude="idle", pcTime="--:--", line, note, pass, ssid;
 bool sd=false, online=false, portal=false, intro=true, waiting=false, busy=false, failed=false;
 uint32_t startIntro, lastData, lastWeb, now, noteAt, focusAt, rollAt;
@@ -40,7 +48,18 @@ void parseLine(){
   JsonDocument d;
   if(deserializeJson(d,line) || d["v"]!=1 || !d["cpu"].is<int>() || !d["ram"].is<int>())return;
   cpu=constrain(d["cpu"].as<int>(),0,100); ram=constrain(d["ram"].as<int>(),0,100);
-  site=d["site"]|-1; commits=max(0,d["commits"]|0);
+  site=d["site"]|-1;
+  int total=max(0,d["commits"]|0);
+  if(online && total>commits){
+    gainXP(5);reward=true;awardAt=now;say("Commit! +5 XP");
+  }
+  commits=total;
+  String next=d["activity"]|"off";
+  if(online && now-lastSample<=3000 && (activity=="code" || activity=="shell")){
+    activityTime+=now-lastSample;
+    if(activityTime>=60000){gainXP(1);activityTime-=60000;}
+  }
+  activity=next;lastSample=now;
   pcTime=String(d["clock"]|"--:--").substring(0,5);
   codex=d["codex"]|"idle"; claude=d["claude"]|"idle";
   for(int i=0;i<3;i++)usage[i]=d["usage"][i]|-1;
@@ -54,9 +73,10 @@ void usb(){
     if(ch=='\n'){parseLine();line="";}
     else if(line.length()<320)line+=ch;
   }
-  if(online && now-lastData>5000){online=false;codex=claude="idle";site=-1;pcTime="--:--";}
+  if(reward && now-awardAt>=5500)reward=false;
+  if(online && now-lastData>5000){online=false;activity="off";codex=claude="idle";site=-1;pcTime="--:--";}
   bool ask=codex=="approval" || claude=="approval";
-  if(ask && !waiting && !intro && !portal)page=AGENTS;
+  // Null signals permission requests without leaving the selected screen.
   waiting=ask;
   busy=codex=="working" || claude=="working" || codex=="thinking" || claude=="thinking";
   failed=codex=="error" || claude=="error" || site==0;
@@ -89,6 +109,7 @@ void setup(){
   Serial.begin(115200);
   prefs.begin("null404",false);
   intro=!prefs.getBool("welcomed",false);
+  experience=prefs.getInt("xp",0);
   coffees=prefs.getInt("cups",0);sessions=prefs.getInt("focus",0);
   brightness=prefs.getInt("light",35);
   SPI.begin(7,5,6,-1);
@@ -105,7 +126,7 @@ void loop(){
     if(millis()-lastWeb>600000){stopAP();page=PET;}
   }
   if(focusing && now-focusAt>=1500000){
-    focusing=false;sessions++;prefs.putInt("focus",sessions);page=PET;say("25 min! A estirar.");
+    focusing=false;gainXP(10);sessions++;prefs.putInt("focus",sessions);page=PET;say("25 min! A estirar.");
   }
   if(rolling){decision=(now/80)%8;if(now-rollAt>1300){rolling=false;decision=esp_random()%8;}}
   static uint32_t lastDraw=0;

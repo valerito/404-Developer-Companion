@@ -48,21 +48,7 @@ void robot(int x,int y,String state,uint16_t c){
   box(x+5,y+16,14,4,MUTED);
   if(state=="approval")label(x+28,y-3,"!",GOLD,2);
 }
-void room(){
-  for(int i=0;i<5;i++)box(0,14+i*10,160,10,0x1908+i*0x21);
-  box(0,61,160,5,0xa431);box(0,66,160,4,0x622c);
-  box(15,26,38,27,DARK);box(18,29,32,21,PANEL);
-  label(20,33, busy?">_":"</>",MINT);box(20,44,8+(now/180)%20,2,LILAC);
-  box(31,53,6,6,MUTED);box(24,58,20,3,MUTED);
-  box(124,48,13,13,WHITE);box(137,50,4,7,WHITE);box(126,49,9,3,0x622c);
-  for(int i=0;i<3;i++)box(127+i*3,44-(now/220+i*2)%9,2,3,MUTED);
-  cat(64,22);
-  if(online && cpu>80)label(110,24,"!!",RED);
-  String s=waiting?"Oye, falta tu permiso":failed?"En mi maquina funciona":busy?"Hoy programa la IA":
-    online?"Me pagas en commits?":"Doble clic para cafe";
-  if(now-noteAt<5500 && note.length())s=note;
-  center(74,s,MINT);
-}
+#include "pet.h"
 void welcome(){
   uint32_t t=now-startIntro;
   if(t<7800){
@@ -113,7 +99,8 @@ void drawPage(){
       label(7,22,"Cafes     "+String(coffees),GOLD);
       label(7,36,"Pomodoros "+String(sessions),MINT);
       label(7,50,"Commits   "+(online?String(commits):String("--")),LILAC);
-      center(69,sessions>=5?"Maestro zen":coffees>=5?"Cafeinomania":"Becario");break;
+      center(66,"LV"+String(petLevel())+"  "+String(experience)+" XP",GOLD);
+      center(77,petLevel()>=30?"Arquitecto":petLevel()>=15?"Senior":petLevel()>=5?"Junior":"Becario");break;
     case CASINO:center(27,actions[decision],GOLD);center(60,"Doble clic para girar",MUTED);break;
     case FOCUS:{
       int left=focusing?1500-(now-focusAt)/1000:1500;

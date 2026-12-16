@@ -2,7 +2,7 @@ param([switch]$AssetsOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot\.."
 New-Item -ItemType Directory -Force dist | Out-Null
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /out:dist\Null404-Setup.exe /r:System.Web.Extensions.dll pc\Companion.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /out:dist\Null404-Setup.exe /r:System.Web.Extensions.dll pc\Companion.cs pc\Activity.cs
 if ($LASTEXITCODE) {throw 'Error de compilación de Windows'}
 $p = Start-Process -FilePath '.\dist\Null404-Setup.exe' -ArgumentList '--test' -PassThru -Wait -WindowStyle Hidden
 if ($p.ExitCode) {throw 'Error de pruebas de Windows'}
@@ -12,5 +12,7 @@ if ($AssetsOnly) {return}
 arduino-cli compile --fqbn esp32:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=huge_app,FlashSize=4M --output-dir build firmware/Null404
 if ($LASTEXITCODE) {throw 'Error de compilación del firmware'}
 Copy-Item build/Null404.ino.merged.bin dist/Null404.bin
+Copy-Item build/Null404.ino.bin dist/Null404-app.bin
+Get-FileHash dist/Null404* | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path -Leaf $_.Path) } | Set-Content dist/SHA256SUMS -Encoding ascii
 python tests/check.py
 if ($LASTEXITCODE) {throw 'Error de validación'}
