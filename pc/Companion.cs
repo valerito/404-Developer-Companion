@@ -42,18 +42,6 @@ class Companion : ApplicationContext {
             default: return "";
         }
     }
-    static void Examples() {
-        string cmd="\""+Installed.Replace('\\','/')+"\"";
-        foreach(string agent in new[]{"codex","claude"}) {
-            var hooks=new Dictionary<string,object>();
-            foreach(string name in new[]{"UserPromptSubmit","PermissionRequest","PreToolUse","PostToolUse","Stop"})
-                hooks[name]=new[]{new { hooks=new[]{new {type="command",command=cmd+" --hook "+agent}}}};
-            File.WriteAllText(Path.Combine(Root,agent+".example.json"),Json.Serialize(new {hooks=hooks}));
-        }
-        File.WriteAllText(Path.Combine(Root,"usage.example.json"),Json.Serialize(new {
-            statusLine=new {type="command",command=cmd+" --usage"}
-        }));
-    }
     static int Number(object value, params string[] keys) {
         foreach(string key in keys) {
             var d=value as Dictionary<string,object>;
@@ -119,7 +107,8 @@ class Companion : ApplicationContext {
     readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
     SerialPort port;
     string chosen="", buffer="";
-    bool ready;
+    bool ready, autoFind=true;
+    readonly string portFile=Path.Combine(Root,"port.txt");
     int ticks, attempts;
     static readonly string PrivateMode=Path.Combine(Root,"activity-off");
     bool detect=!File.Exists(PrivateMode);
@@ -137,6 +126,7 @@ class Companion : ApplicationContext {
     }
     void Tick() {
         if(ticks++%60==0) CheckSite();
+        if(chosen=="" && autoFind && ticks%5==1)chosen=Integrations.FindPort();
         if(chosen=="") return;
         try {
             if(port==null) {
@@ -148,9 +138,16 @@ class Companion : ApplicationContext {
                 buffer+=port.ReadExisting();
                 ready=buffer.Contains("NULL404/1\n");
                 if(!ready) {
-                    if(++attempts>6) {ClosePort();icon.Text="404 | Sin respuesta de Null en "+chosen;}
+                    if(++attempts>6) {
+                        ClosePort();icon.Text="404 | Sin respuesta de Null en "+chosen;
+                        if(autoFind)chosen="";
+                    }
                     return;
                 }
+            }
+            if(autoFind) {
+                File.WriteAllText(portFile,chosen);
+                autoFind=false;
             }
             var mem=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
             GlobalMemoryStatusEx(ref mem);
@@ -169,8 +166,9 @@ class Companion : ApplicationContext {
         return File.Exists(path) ? File.ReadAllLines(path).Length : 0;
     }
     Companion() {
-        string pref=Path.Combine(Root,"port.txt");
-        if(File.Exists(pref)) chosen=File.ReadAllText(pref).Trim();
+        if(File.Exists(portFile))chosen=File.ReadAllText(portFile).Trim();
+        if(chosen!="" && SerialPort.GetPortNames().Contains(chosen))autoFind=false;
+        else chosen=Integrations.FindPort();
         Microsoft.Win32.SystemEvents.SessionSwitch+=Activity.Session;
         icon.Icon=SystemIcons.Application;
         icon.Text="404 | Elige el puerto USB";
@@ -181,7 +179,7 @@ class Companion : ApplicationContext {
             foreach(string item in SerialPort.GetPortNames()) {
                 string name=item;
                 menu.Items.Add((chosen==name?"●  ":"    ")+name,null,(o,args)=>{
-                    ClosePort();chosen=name;File.WriteAllText(pref,name);icon.Text="404 | Esperando "+name;
+                    ClosePort();autoFind=false;chosen=name;File.WriteAllText(portFile,name);icon.Text="404 | Esperando "+name;
                 });
             }
             menu.Items.Add(new ToolStripSeparator());
@@ -192,13 +190,22 @@ class Companion : ApplicationContext {
             };
             menu.Items.Add(toggle);
             menu.Items.Add(demo<0?"Probar animaciones (44 s)":"Detener prueba",null,(o,args)=>{demo=demo<0?0:-1;});
-            menu.Items.Add("Desconectar",null,(o,args)=>{ClosePort();chosen="";File.Delete(pref);icon.Text="404 | Desconectado";});
+            menu.Items.Add("Conectar agentes…",null,(o,args)=>{
+                bool codex,claude,usage;
+                if(Integrations.Prompt(false,out codex,out claude,out usage))
+                    Integrations.Connect(Installed,codex,claude,usage);
+            });
+            menu.Items.Add("Buscar a Null por USB",null,(o,args)=>{
+                ClosePort();autoFind=true;chosen=Integrations.FindPort();
+                icon.Text="404 | Buscando a Null";
+            });
+            menu.Items.Add("Desconectar",null,(o,args)=>{ClosePort();chosen="";autoFind=false;File.Delete(portFile);icon.Text="404 | Desconectado";});
             menu.Items.Add("Abrir carpeta de configuración",null,(o,args)=>Process.Start("explorer.exe","\""+Root+"\""));
             menu.Items.Add("Salir",null,(o,args)=>ExitThread());
         };
         menu.Items.Add("404");
         icon.ContextMenuStrip=menu;icon.Visible=true;
-        if(chosen=="") icon.ShowBalloonTip(10000,"Null ha llegado","Botón derecho en este icono y elige el COM de tu ESP32.",ToolTipIcon.Info);
+        if(chosen=="") icon.ShowBalloonTip(10000,"Null ha llegado","Buscando a Null por USB. Si hay varias placas, elige el COM con el botón derecho.",ToolTipIcon.Info);
         timer.Interval=1000;timer.Tick+=(s,e)=>Tick();timer.Start();
     }
     protected override void ExitThreadCore() {
@@ -216,7 +223,8 @@ class Companion : ApplicationContext {
                 if(args[0]=="--usage") {
                     int[] u=Usage(Json.DeserializeObject(Console.In.ReadToEnd()));
                     File.WriteAllText(Path.Combine(Root,"usage.json"),Json.Serialize(u));
-                    Console.Write("404 | IN "+u[0]+" OUT "+u[1]);
+                    Console.Write("404 | IN "+(u[0]<0?"--":u[0].ToString())+" OUT "+(u[1]<0?"--":u[1].ToString())+
+                        (u[2]<0?"":" | 5h "+u[2]+"%"));
                 }
                 if(args[0]=="--commit") File.AppendAllText(Path.Combine(Root,"commits.txt"),"+\n");
             } catch {} // No bloquear Git ni al agente por un fallo del accesorio.
@@ -227,13 +235,14 @@ class Companion : ApplicationContext {
         using(var mutex=new Mutex(true,@"Local\Null404.Tray",out first)) {
             if(!first) { MessageBox.Show("Null ya está en la bandeja. Sal de la aplicación antes de actualizar.");return 0;}
             if(!Application.ExecutablePath.Equals(Installed,StringComparison.OrdinalIgnoreCase)) {
-                if(MessageBox.Show("¿Instalar 404 en tu perfil de Windows y crear un acceso en el escritorio?\n\nEnvía CPU, RAM, hora y categoría de actividad por USB. Usa la aplicación activa y el tiempo sin interacción. Puedes desactivarlo en la bandeja. Las integraciones son opcionales. No se inicia con Windows.",
-                    "404  /  Developer Companion",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) return 0;
+                bool codex,claude,usage;
+                if(!Integrations.Prompt(true,out codex,out claude,out usage))return 0;
                 try {
                     File.Copy(Application.ExecutablePath,Installed,true);
                     dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                     dynamic link=shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"404 Developer Companion.lnk"));
-                    link.TargetPath=Installed;link.Save();Examples();
+                    link.TargetPath=Installed;link.Save();
+                    Integrations.Connect(Installed,codex,claude,usage);
                 } catch(Exception ex) {MessageBox.Show(ex.Message);return 1;}
             }
             Application.Run(new Companion());

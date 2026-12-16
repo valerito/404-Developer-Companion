@@ -2,9 +2,9 @@
 
 **Null, un gato de escritorio para quien solo iba a cambiar un color.** Versión Devagotchi para la Waveshare ESP32-C6-LCD-1.47 y Windows 10/11 con .NET Framework 4.8. El primer arranque dura unos 20 segundos. El diagnóstico de CSS, el porcentaje de IA y la descarga de un becario son una broma dibujada en la pantalla. No se analiza el PC.
 
-## Actualizar desde la primera versión
+## Actualizar una placa con 404
 
-Cierra 404 con **Salir** en la bandeja. Si tienes la primera versión de este repositorio, usa la imagen de aplicación a partir de **0x10000**. Así se conservan el primer arranque, brillo, cafés y Pomodoros de la partición NVS. No borres la flash. Comprueba el COM y sustituye COM7 por el tuyo.
+Cierra 404 con **Salir** en la bandeja. Si tienes una versión anterior de este repositorio, usa la imagen de aplicación a partir de **0x10000**. Así se conservan el primer arranque, brillo, cafés y Pomodoros de la partición NVS. No borres la flash. Comprueba el COM y sustituye COM7 por el tuyo.
 
 ```powershell
 python -m esptool --chip esp32c6 --port COM7 write-flash 0x10000 dist/Null404-app.bin
@@ -56,9 +56,10 @@ El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp
 
 1. Conecta el PC a la WiFi `Null404-xxxx` con la clave temporal que aparece en el LCD. Acepta permanecer en la red sin Internet. Abre **http://192.168.4.1** por HTTP. Solo se admite un cliente. El panel se cierra tras diez minutos de inactividad o al pulsar BOOT.
 2. Descarga el instalador. Si la copia de la tarjeta difiere de la integrada, la placa sirve la integrada. En equipos sin WiFi usa directamente el archivo de la carpeta dist o un lector de tarjetas. El ejecutable carece de firma digital. Verifica su SHA-256 frente al repositorio de confianza y respeta las políticas del equipo.
-3. Pulsa BOOT para cerrar el panel y vuelve a tu WiFi habitual. Ejecuta el instalador y confirma. Crea un acceso directo en el escritorio y una carpeta en `%LOCALAPPDATA%\Null404`. Arranca en la bandeja del sistema. No instala servicios ni se inicia solo con Windows.
-4. Haz clic derecho en el icono de 404 y selecciona el COM del C6. La app recuerda ese puerto y espera la línea `NULL404/1` antes de enviar datos cada segundo. Es una identificación de protocolo, sin autenticación criptográfica. Si cambias de puerto, vuelve a seleccionarlo. Para reprogramar, elige Desconectar.
-5. Para desinstalar, sal desde la bandeja, retira las integraciones que hayas añadido, elimina el acceso directo y, si ya no los necesitas, los datos de esa carpeta.
+3. Pulsa BOOT para cerrar el panel y vuelve a tu WiFi habitual. Ejecuta el instalador y pulsa **Instalar**. Codex y Claude Code aparecen seleccionados. Puedes desmarcar los que no utilices. Crea un acceso directo en el escritorio y una carpeta en `%LOCALAPPDATA%\Null404`. Arranca en la bandeja del sistema. No instala servicios ni se inicia solo con Windows.
+4. 404 busca automáticamente el puerto USB de Espressif. Si hay varias placas o no aparece la hora en el LCD, elige el COM desde la bandeja. La app recuerda el puerto y espera la línea `NULL404/1` antes de enviar datos cada segundo. Es una identificación de protocolo, sin autenticación criptográfica. Si cambias de puerto, vuelve a seleccionarlo. Para reprogramar, elige Desconectar.
+5. Reinicia los agentes que ya estaban abiertos. Si Codex pide revisar los hooks, escribe **/hooks** en la CLI y acepta las entradas de Null404.exe que hayas comprobado. Prueba con una tarea. Es normal que AGENTS muestre idle cuando no hay actividad.
+6. Para desinstalar, sal desde la bandeja y retira de los ajustes de los agentes solo los comandos de Null404, incluida la línea de estado si la añadió 404. Elimina el acceso directo y, si ya no los necesitas, los archivos de la carpeta de 404.
 
 ## Usar BOOT
 
@@ -74,13 +75,18 @@ Null reacciona al uso de CPU y a los agentes. AGENTS muestra un robot por client
 
 La luz parpadea en ámbar si hace falta permiso. Rojo indica un fallo, azul indica trabajo y verde indica fin de turno. Un final de turno no garantiza que hayan pasado los tests. Tras cinco segundos sin datos USB, se descartan los estados activos. Los cafés y Pomodoros se conservan al reiniciar.
 
-## Integraciones opcionales
+## Conexión automática de los agentes
 
-Abre la carpeta de configuración desde la bandeja. La instalación genera ejemplos con la ruta absoluta de tu ejecutable. **Combina** las claves con los ajustes que ya tengas. Conserva los hooks existentes. El instalador no modifica los agentes ni los proyectos.
+Con las opciones predeterminadas, el instalador añade cinco eventos de actividad por agente. No necesitas copiar ejemplos, editar JSON ni utilizar la terminal para seleccionar el puerto. Para reintentar la conexión o añadir otro agente, abre **Conectar agentes…** en la bandeja. Desmarcar una opción omite su configuración en esa ejecución. No elimina las integraciones existentes.
 
-- **[Codex](https://developers.openai.com/codex/hooks/)**. Integra `codex.example.json` en `~/.codex/hooks.json` o su equivalente bajo CODEX_HOME. Revisa y habilita los hooks de confianza desde el cliente. Necesitas una versión que admita esos eventos y ejecute los comandos en Windows.
-- **[Claude Code](https://code.claude.com/docs/en/hooks)**. Combina `claude.example.json` con `~/.claude/settings.json`. En Windows con Git Bash usa las rutas con barras normales del ejemplo. En WSL o contenedores hay que adaptar la invocación.
-- **[Tokens y cuota](https://code.claude.com/docs/en/statusline)**. Si no tienes una línea de estado personalizada, incorpora también `usage.example.json` a los ajustes de Claude Code. Si ya tienes una, pasa el mismo JSON de entrada a `Null404.exe --usage` y conserva tu salida. Se muestran tokens de entrada y salida de la última sesión comunicada y porcentaje consumido en cinco horas cuando existe. Los datos caducan a los 30 minutos. No se calcula gasto en euros ni cuota de Codex.
+- **[Codex](https://developers.openai.com/codex/hooks/)**. Se usa el archivo de usuario de hooks en CODEX_HOME o, por defecto, en la carpeta .codex del perfil. También se reconocen las entradas de Null404 creadas por la configuración anterior en config.toml. Se respeta la revisión de confianza de Codex.
+- **[Claude Code](https://code.claude.com/docs/en/hooks)**. Se combinan los eventos con settings.json en CLAUDE_CONFIG_DIR o en la carpeta .claude del perfil. Si los hooks están desactivados, se respeta esa elección. Está pensado para clientes nativos de Windows.
+- **[Tokens y cuota](https://code.claude.com/docs/en/statusline)**. Si mantienes la casilla de cuota, 404 crea la línea de estado solo cuando no tienes una. Si ya hay otra, se conserva. Los datos de cuota dependen del cliente y la cuenta y caducan a los 30 minutos.
+
+Al cambiar un archivo JSON existente, el instalador guarda una copia con sufijo .null404- seguido de un identificador y .bak en la misma carpeta. Estas copias pueden incluir datos privados de configuración. No las publiques. Si el formato de los ajustes no se puede interpretar, el instalador informa del problema y permite reintentarlo desde la bandeja. Los dos agentes se configuran de forma independiente.
+
+### Opciones por proyecto
+
 - **Git**. En el hook local `.git/hooks/post-commit` de los proyectos que elijas, usa la línea de abajo con Git Bash. Si creas el archivo, empieza con `#!/bin/sh`. Cada ejecución suma un commit. No recopila historial previo ni nombres de proyectos.
 - **Producción**. Crea `url.txt` con una sola URL HTTP o HTTPS de un endpoint de salud de tu servicio. El PC hace un GET cada minuto, con un tiempo límite de cinco segundos. Un fallo de red también marca error. Elimina el archivo para desactivar las consultas.
 

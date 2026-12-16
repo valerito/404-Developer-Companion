@@ -1,0 +1,75 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Collections.Generic;
+using System.Web.Script.Serialization;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+class InstallerTests {
+    static JavaScriptSerializer json=new JavaScriptSerializer();
+    static void Check(bool ok,string name) {
+        if(!ok)throw new Exception(name);
+        Console.WriteLine("OK  "+name);
+    }
+    static Map Read(string file){return (Map)json.DeserializeObject(File.ReadAllText(file));}
+    static void Main(string[] args) {
+        if(args.Length==1 && args[0]=="--port"){Console.WriteLine(Integrations.FindPort());return;}
+        string root=Path.Combine(Path.GetTempPath(),"null404-tests-"+Guid.NewGuid().ToString("N"));
+        string exe=@"C:\Users\Test Name\AppData\Local\Null404\Null404.exe";
+        Directory.CreateDirectory(root);
+        try {
+            string codex=Path.Combine(root,"codex");
+            string cf=Path.Combine(codex,"hooks.json");
+            Integrations.Configure(codex,exe,true,false);
+            var events=(Map)Read(cf)["hooks"];
+            Check(events.Count==5,"fresh Codex");
+            foreach(string k in Integrations.Events){
+                var handler=(Map)((object[])((Map)((object[])events[k])[0])["hooks"])[0];
+                Check((string)handler["command"]=="\""+exe.Replace('\\','/')+"\" --hook codex",k+" path with spaces");
+            }
+            byte[] initial=File.ReadAllBytes(cf);
+            Integrations.Configure(codex,exe,true,false);
+            Check(File.ReadAllBytes(cf).SequenceEqual(initial) && !Directory.GetFiles(codex,"*.bak").Any(),"Codex reinstall");
+            string cl=Path.Combine(root,"claude");
+            string sf=Path.Combine(cl,"settings.json");
+            Directory.CreateDirectory(cl);
+            string prior=@"{""statusLine"":{""type"":""command"",""command"":""other""},""env"":{""K"":""a{b}:c, d\""""},""hooks"":{""PreToolUse"":[{""matcher"":""Bash"",""hooks"":[{""type"":""command"",""command"":""old""}]}]}}";
+            File.WriteAllText(sf,prior,Encoding.UTF8);
+            Integrations.Configure(cl,exe,false,true);
+            var cfg=Read(sf);
+            var groups=(object[])((Map)cfg["hooks"])["PreToolUse"];
+            Check(groups.Length==2 && (string)((Map)groups[0])["matcher"]=="Bash","existing Claude hook preserved");
+            Check((string)((Map)cfg["statusLine"])["command"]=="other" && (string)((Map)cfg["env"])["K"]=="a{b}:c, d\"","unrelated settings and statusLine preserved");
+            Check(File.ReadAllText(Directory.GetFiles(cl,"*.bak").Single())==prior,"backup");
+            Integrations.Configure(cl,exe,false,true);
+            Check(Directory.GetFiles(cl,"*.bak").Length==1,"Claude reinstall");
+            string fresh=Path.Combine(root,"fresh");
+            Integrations.Configure(fresh,exe,false,true);
+            Check(Read(Path.Combine(fresh,"settings.json")).ContainsKey("statusLine"),"new Claude usage");
+            string noUsage=Path.Combine(root,"noUsage");
+            Integrations.Configure(noUsage,exe,false,false);
+            Check(!Read(Path.Combine(noUsage,"settings.json")).ContainsKey("statusLine"),"optional usage");
+            string toml=Path.Combine(root,"config.toml");
+            string oldexe="C:/Users/test/AppData/Local/Null404/Null404.exe";
+            File.WriteAllText(toml,String.Join("\n",Integrations.Events.Select(x=>"[[hooks."+x+"]]\n[[hooks."+x+".hooks]]\ntype = 'command'\ncommand = '"+oldexe+" --hook codex'")));
+            Integrations.Configure(root,oldexe,true,false);
+            Check(!File.Exists(Path.Combine(root,"hooks.json")),"existing TOML not duplicated");
+            File.WriteAllText(sf,"{\"disableAllHooks\":true}");
+            Integrations.Configure(cl,exe,false,true);
+            Check(Read(sf).Count==1,"disabled hooks respected");
+            foreach(string invalid in new[]{"{broken","{\"hooks\":false}","{\"hooks\":{\"Stop\":true}}"}) {
+                File.WriteAllText(sf,invalid);
+                bool threw=false;
+                try {Integrations.Configure(cl,exe,false,true);} catch(Exception){threw=true;}
+                Check(threw && File.ReadAllText(sf)==invalid,"invalid settings untouched");
+            }
+        }finally{
+            // The test owns this unique temporary directory and creates only test fixture files.
+            foreach(var dir in Directory.GetDirectories(root).Concat(new[]{root})){
+                foreach(var file in Directory.GetFiles(dir))File.Delete(file);
+                Directory.Delete(dir);
+            }
+        }
+    }
+}
