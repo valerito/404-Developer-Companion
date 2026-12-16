@@ -8,9 +8,14 @@ const dist=path.resolve(__dirname,'../dist')
 const exe=fs.readFileSync(path.join(dist,'Null404-Setup.exe'))
 const html=fs.readFileSync(path.join(dist,'Instalar-404.html'),'utf8')
 const script=html.match(/<script>([\s\S]+?)<\/script>/)[1]
-const elements={}
+const elements={}, phases=[], positions=[]
 function element(id){
-  return elements[id]??={hidden:true,toggleAttribute(k,v){this[k]=v}}
+  return elements[id]??={hidden:true,toggleAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},
+    setAttribute(k,v){
+      this[k]=v
+      if(id==='scene' && k==='data-phase')phases.push(v)
+      if(id==='parcelFile')positions.push(Number(v.match(/ (\d+)/)[1]))
+    }}
 }
 const browser={window:{isSecureContext:true,addEventListener(){}},
   navigator:{serial:{}},document:{getElementById:element,querySelector:element},
@@ -73,9 +78,19 @@ async function main(){
   browser.navigator.serial.requestPort=async()=>fake('hash')
   await element('connect').onclick()
   assert(element('save').hidden && !element('save').href)
+  assert.deepEqual(phases,['waiting','reading','idle'])
+  assert.equal(positions.at(-1),61)
+  phases.length=positions.length=0
   browser.navigator.serial.requestPort=async()=>fake('ok')
   await element('connect').onclick()
   assert(!element('save').hidden)
+  assert.deepEqual(phases,['waiting','reading','ready'])
+  assert.equal(positions[0],61)
+  assert.equal(positions.at(-2),5)
+  assert.equal(positions.at(-1),0)
+  assert(positions.every((p,i)=>!i||p<=positions[i-1]))
+  assert(html.includes('prefers-reduced-motion:no-preference'))
+  console.log('OK gift tracks bytes and celebrates only after verification')
   const url=element('save').href
   assert.deepEqual(Buffer.from(await (await fetch(url)).arrayBuffer()),exe)
   URL.revokeObjectURL(url)
