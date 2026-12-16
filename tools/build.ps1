@@ -15,6 +15,6 @@ arduino-cli compile --fqbn esp32:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=hug
 if ($LASTEXITCODE) {throw 'Error de compilación del firmware'}
 Copy-Item build/Null404.ino.merged.bin dist/Null404.bin
 Copy-Item build/Null404.ino.bin dist/Null404-app.bin
-Get-FileHash -Path dist/Null404*,dist/Desinstalar-404.exe | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path -Leaf $_.Path) } | Set-Content dist/SHA256SUMS -Encoding ascii
+Get-FileHash -Path dist/Null404*,dist/Desinstalar-404.exe,dist/Instalar-404.html | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path -Leaf $_.Path) } | Set-Content dist/SHA256SUMS -Encoding ascii
 python tests/check.py
 if ($LASTEXITCODE) {throw 'Error de validación'}

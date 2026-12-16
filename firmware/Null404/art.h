@@ -63,7 +63,7 @@ void welcome(){
   }else if(t<28000){
     center(13,"FELIZ",GOLD,2);center(37,"AMIGO INVISIBLE",WHITE);center(55,"2026",MINT,2);
   }else {
-    intro=false;page=INSTALL;startAP();
+    intro=false;page=online?PET:INSTALL;
   }
 }
 void gallery(){
@@ -108,21 +108,32 @@ void drawPage(){
       label(7,51,"Cuota 5h usada  "+(usage[2]<0?String("--"):String(usage[2])+"%"));
       if(usage[2]>=0)bar(7,65,146,min(usage[2],100),GOLD);
       break;
-    case INSTALL:center(27,"Doble clic para WiFi",MINT);center(45,"Panel e instalador");center(65,"Windows / microSD",MUTED);
+    case INSTALL:
+      center(19,"Abre en Chrome o Edge",WHITE);
+      center(32,"Instalar-404.html",MINT);
+      center(49,"Sin el archivo?",LILAC);
+      center(63,"Doble clic para WiFi",GOLD);
+      break;
   }
 }
 #include "overlay.h"
 void render(){
   screen.fillScreen(BG);
   if(intro)welcome();
-  else if(portal){
+  else if(sendingSetup()){
+    int percent=100*sentSetup/sizeof(setupExe);
+    center(7,"404 / USB",MINT);cat(16,25,0);
+    label(80,30,String(percent)+"%",GOLD,2);
+    label(80,52,"Enviando",WHITE);
+    bar(9,74,142,percent,MINT);
+  }else if(portal){
     center(3,"404 / CONECTA TU PC",MINT);
     center(18,"WiFi "+ssid);center(31,"Clave "+pass,GOLD);
     center(47,"http://192.168.4.1",MINT);
     center(63,"BOOT para salir");
     center(75,"Cierre tras 10 min",MUTED);
   }else drawPage();
-  bool pause=intro || portal || !saveOK || waiting || requestId.length() ||
+  bool pause=intro || sendingSetup() || portal || !saveOK || waiting || requestId.length() ||
              (flashText.length() && now-flashAt<3200);
   for(auto &b:banners)if(b.text.length() && now-b.at<3600)pause=true;
   const auto *event=feed.tick(now,pause);

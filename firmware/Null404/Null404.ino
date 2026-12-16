@@ -59,10 +59,12 @@ void act() {
   }
 }
 #include "alerts.h"
+#include "installer.h"
 int lastSync=0;
 void parseLine(){
   JsonDocument d;
   if(deserializeJson(d,line))return;
+  if(!d["read404"].isNull()){readInstaller(d);return;}
   if(d["planReset"].is<int>() && d["boot"].is<const char*>()){
     planReset(d["boot"].as<const char*>(),d["planReset"].as<int>());return;
   }
@@ -99,7 +101,7 @@ void usb(){
   static uint32_t hello=0,rearm=0;
   // Re-arm the C6 USB interrupts if a host goes silent. No reset, USB
   // detach or write to the save log. Keep the port open for esptool.
-  if(!online && now-rearm>=10000 && !Serial.available()){
+  if(!online && !sendingSetup() && now-rearm>=10000 && !Serial.available()){
     Serial.begin(115200);rearm=now;line="";
   }
   if(now-hello>=1000 && Serial){
@@ -162,6 +164,7 @@ void setup(){
   pinMode(14,OUTPUT);digitalWrite(14,HIGH);
   // A BOOT prompt and telemetry may arrive together during a draw or save.
   Serial.setRxBufferSize(2048);
+  Serial.setTxBufferSize(4096);
   Serial.setTxTimeoutMs(25);
   Serial.begin(115200);
   loadProgress();

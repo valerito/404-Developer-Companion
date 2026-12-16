@@ -41,6 +41,13 @@ verify(0,0x8000)
 app = verify(0x10000,0x310000)
 assert (dist / "Null404-app.bin").read_bytes() == app
 assert setup in app
+local = (dist / 'Instalar-404.html').read_text(encoding='utf-8')
+assert (repo / 'web/usb.js').read_text(encoding='utf-8-sig') in local
+assert "size:%d,sha:'%s'" % (len(setup), hashlib.sha256(setup).hexdigest()) in local
+assert "connect-src 'none'" in local and '<script src' not in local
+assert '%%' not in local and 'navigator.serial.requestPort' in local
+assert b'SETUP1 ' in app and b'PART1 ' in app and b'Instalar-404.html' in app
+print("Web Serial client, installer size and SHA-256 OK")
 # Check the actual shipped payload, including the .NET UTF-16 string table.
 for label in ("Probar animaciones", "Detener prueba", "Probar permiso con BOOT",
               "Cancelar prueba", "Probar subida en Null", "PRUEBA LOCAL"):

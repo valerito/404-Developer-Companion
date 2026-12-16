@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>404 Developer Companion · Instalar por USB</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#81f1c7;--pink:#ffb29c;--soft:#bebbd3;--accent:#c5abff;--line:#39374f;--mono:Consolas,'Courier New',monospace}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 32% 36%,#211b3c,transparent 58%),#0f0f1b;color:#f8f6ff;font:16px/1.5 'Segoe UI',sans-serif}
+main{width:min(920px,92vw);padding:32px 0}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:20px;font-weight:600;letter-spacing:-.3px}
+header div{display:flex;gap:12px;align-items:center}
+.logo{font:900 20px/1 var(--mono);letter-spacing:-1px;background:var(--mint);color:#171727;padding:7px 9px;border-radius:6px}
+small,.tag{font:bold 12px/1.5 var(--mono);letter-spacing:1.3px;color:var(--soft)}
+.tag{color:var(--mint);letter-spacing:1px}
+.tag:before{content:'';display:inline-block;width:7px;height:7px;background:currentColor;margin-right:8px}
+article{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#1a192c;display:grid;grid-template-columns:39% 61%;box-shadow:0 18px 60px #06061150}
+figure{display:flex;flex-direction:column;justify-content:space-between;margin:0;padding:30px 0 25px;background:linear-gradient(#25204a,#483579 62%,#24203c 63%,#211d37);border-right:1px solid var(--line)}
+figure .row,figcaption{margin:0 28px}
+figure small{color:#ddd3ff}
+figcaption{font:15px/1.55 var(--mono);color:#e4dcff}
+figcaption b{color:var(--mint);font-weight:bold}
+svg{display:block;width:100%;height:auto}
+section{padding:42px clamp(22px,4vw,47px) 36px}
+h1{font-size:clamp(34px,4vw,48px);letter-spacing:-1.9px;line-height:1.13;margin:9px 0 14px}
+p{margin:0 0 22px;color:var(--soft)}
+b{font-weight:600;color:#f8f6ff}
+#panel{border:1px solid var(--line);background:#121223;padding:15px 16px;border-radius:11px;margin:17px 0 20px}
+.file{font:bold 14px var(--mono);letter-spacing:-.3px}
+#count{font:13px var(--mono);color:var(--mint);white-space:nowrap}
+progress{display:block;width:100%;height:6px;border:0;border-radius:4px;overflow:hidden;background:#333148;margin:14px 0 10px;accent-color:var(--mint)}
+progress::-webkit-progress-bar{background:#333148}
+progress::-webkit-progress-value{background:var(--mint)}
+#status{color:var(--soft);font-size:14px;min-height:42px}
+#status[data-error]{color:var(--pink)}
+button,a{border:0;display:block;width:100%;text-align:center;text-decoration:none;background:var(--mint);color:#101825;padding:14px 16px;font:700 17px 'Segoe UI',sans-serif;cursor:pointer;border-radius:9px}
+button:disabled{opacity:.55;cursor:default}
+button:hover:enabled,a:hover{filter:brightness(1.09)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#cancel{background:#39354f;color:#eeeaff}
+[hidden]{display:none!important}
+details{margin-top:19px;color:var(--soft);font-size:14px}
+summary{cursor:pointer;color:var(--accent);font-weight:600}
+details p{margin:9px 0}
+code{overflow-wrap:anywhere;font:13px var(--mono)}
+footer{color:var(--soft);margin-top:18px;font-size:13px;flex-wrap:wrap}
+footer details{margin:0;max-width:100%}
+@media(max-width:750px){
+ main{max-width:520px;padding:20px 0}article{display:block}figure{padding:0;flex-direction:row;align-items:center;border:0;background:#302958}figure svg{width:42%}figure .row{display:none}figcaption{margin:16px;font-size:13px}section{padding:24px}header{font-size:14px}header>small{display:none}
+}
+@media(max-width:360px){section{padding:18px 14px}.file{font-size:12px}#panel{padding:12px}}
+</style>
+<main>
+<header><div><span class="logo">404</span> Developer Companion</div><small>WINDOWS 10 / 11</small></header>
+<article>
+<figure>
+<div class="row"><small>NULL &nbsp; / &nbsp; NV 01</small><small>★ &nbsp; ☆ &nbsp; ☆</small></div>
+<svg viewBox="0 0 148 132" shape-rendering="crispEdges" aria-hidden="true">
+<defs>
+<path id="star" d="M2 0h1v2h2v1H3v2H2V3H0V2h2z"/>
+<path id="cat" d="M0 0h2v1h2v1h6V1h2V0h2v8h-1v1h-1v4H2V9H1V8H0z"/>
+</defs>
+<path fill="#34295d" d="M0 0h148v89H0z"/>
+<path fill="#231f45" d="M0 51h9V38h13v20h4V47h8v36h82V42h12V27h13v24h7v43H0z"/>
+<path fill="#9981d3" d="M12 43h3v3h-3zm5 7h3v3h-3zm115-18h3v4h-3zm5 7h2v4h-2zm-15 8h3v3h-3z"/>
+<g fill="#e1d3ff"><use href="#star" x="14" y="12"/><use href="#star" x="37" y="27"/><use href="#star" x="87" y="10"/><use href="#star" x="133" y="15"/></g>
+<g fill="#ffdb83"><use href="#star" x="108" y="36"/><use href="#star" x="49" y="6"/><path d="M111 6h7v2h-4v3h-2v6h3v3h7v-2h3v4h-3v2h-12v-2h-3v-4h-2v-7h2V8h4z"/></g>
+<path fill="#17152d" d="M0 88h148v44H0z"/><path fill="#885d95" d="M0 89h148v5H0z"/><path fill="#c490b3" d="M0 89h148v2H0z"/>
+<path fill="#121127" d="M6 57h35v25H26v4h6v3H14v-3h6v-4H6z"/>
+<path fill="#225262" d="M9 60h29v19H9z"/><path fill="#81f1c7" d="M12 64h3v2h3v3h-3v2h-3v-3h2v-2h-2zm8 6h10v2H20z"/>
+<path fill="#131225" d="M91 77h16V64h8v17h-4v4H91z"/><path fill="#bda6ff" d="M107 61h8v6h-8z"/>
+<g transform="translate(45 37) scale(4)">
+<use href="#cat" fill="#121127"/>
+<path fill="#454266" d="M1 1h1v1h2v1h6V2h2V1h1v7H1zm2 8h8v3H3z"/>
+<path fill="#ff9da7" d="M1 2h1v2H1zm11 0h1v2h-1zM6 6h2v1H6z"/>
+<path fill="#81f1c7" d="M2 5h2v2H2zm8 0h2v2h-2zM3 11h2v1H3zm6 0h2v1H9z"/>
+<path fill="#246091" d="M3 9h8v1H3z"/><path fill="#5ed5fc" d="M6 9h2v2H6z"/><path fill="white" d="M6 11h2v1H6z"/>
+</g>
+<path fill="#f3e5ff" d="M121 75h14v2h5v9h-5v3h-14zm14 5v3h2v-3z" fill-rule="evenodd"/>
+<path fill="#ffc093" d="M123 80h3v2h-3zm5-13h2v5h-2zm-4-4h2v6h-2z"/>
+<path fill="#5a507d" d="M0 113h40v-5h6v-5h20v4H48v5h-6v5H0z"/><path fill="#9c87d5" d="M62 100h12v10H62z"/><path fill="#ece3fe" d="M74 102h6v6h-6z"/>
+<path fill="#24203c" d="M0 126h148v6H0z"/>
+</svg>
+<figcaption><b>&gt; Null</b><br><span id="quote">Traigo el instalador en el bolsillo.</span></figcaption>
+</figure>
+<section>
+<span class="tag">INSTALACIÓN POR USB</span>
+<h1>Hola, soy Null.</h1>
+<p>Enchufa a Null con un cable de datos. Pulsa <b>Conectar con Null</b> y elige su puerto USB en el navegador.</p>
+<div id="panel">
+<div class="row"><span class="file">Null404-Setup.exe</span><span id="count">Windows</span></div>
+<progress max="100" value="0" aria-label="Lectura del instalador"></progress>
+<div id="status" role="status">Usa Chrome o Edge en el PC. Si 404 ya está abierto, sal desde el icono del gato.</div>
+</div>
+<button id="connect">Conectar con Null &nbsp; →</button>
+<button id="cancel" hidden>Cancelar lectura</button>
+<a id="save" download="Null404-Setup.exe" hidden>Guardar instalador &nbsp; ↓</a>
+<details id="help"><summary>¿No aparece Null? Usa su WiFi</summary>
+<p>Mantén BOOT cuatro segundos y suelta. Conecta el PC a <b>Null404-xxxx</b> con la clave de la pantalla. Abre <b>http://192.168.4.1</b>, descarga el instalador y pulsa BOOT para cerrar la red.</p>
+<p>Si hay varias placas, desconecta las demás. Cierra los monitores serie que usen el puerto.</p>
+</details>
+</section>
+</article>
+<footer><span>Lectura local · Sin Internet ni microSD</span>
+<details><summary>Integridad · SHA-256</summary><p>El instalador no tiene firma digital. El HTML debe proceder de una fuente de confianza.</p><code>8d0652d7c9c1a0c61839de19f966298fd90cd0cc0723c1200318f1b99b12dade</code></details></footer>
+</main>
+<script>
+// Read-only client for the Null404/1 serial protocol. No network access.
+async function receive404(port, expected, signal, notify) {
+  const block = 1536, encode = new TextEncoder(), decode = new TextDecoder()
+  const abort = () => new DOMException('Cancelado', 'AbortError')
+  let reader, writer, pending, opened = false, lines = '', boot
+  const stop = () => { if (signal.aborted) throw abort() }
+  function within(promise, ms) {
+    stop()
+    let timer,cancel
+    const limit=new Promise((_,reject)=>{
+      cancel=()=>reject(abort())
+      timer=setTimeout(()=>reject(new DOMException('Sin respuesta','TimeoutError')),ms)
+      signal.addEventListener('abort',cancel,{once:true})
+    })
+    return Promise.race([promise,limit]).finally(()=>{
+      clearTimeout(timer)
+      signal.removeEventListener('abort',cancel)
+    })
+  }
+  async function nextLine(end) {
+    while (true) {
+      stop()
+      const left = end - performance.now()
+      if (left<=0) throw new DOMException('Sin respuesta','TimeoutError')
+      const at = lines.indexOf('\n')
+      if (at>=0) {
+        const s = lines.slice(0,at).trim()
+        lines = lines.slice(at+1)
+        if (s.length<=2200) return s
+        continue
+      }
+      if (lines.length>4096) lines=''
+      // Reuse a still-pending read on timeout. A late reply cannot steal
+      // the next read, and only the requested offset will be accepted.
+      pending ??= reader.read()
+      const item = await within(pending,left)
+      pending = null
+      if (item.done) throw new Error('Null se ha desconectado. Revisa el cable USB.')
+      lines += decode.decode(item.value)
+    }
+  }
+  async function request(offset) {
+    const packet=encode.encode('\n'+JSON.stringify({read404:boot,offset})+'\n')
+    for(let attempt=0;attempt<3;attempt++) {
+      stop()
+      await within(writer.write(packet),1800)
+      const end=performance.now()+1500
+      while(true) {
+        let line
+        try { line=await nextLine(end) }
+        catch(e) { if(e.name==='TimeoutError')break;throw e }
+        if (line.startsWith('SAVE1 ') && line.split(' ')[1]!==boot)
+          throw new Error('Null se ha reiniciado. Vuelve a conectar.')
+        if(offset===-1) {
+          if (!line.startsWith('SETUP1 '))continue
+          if(line!=='SETUP1 '+boot+' '+expected.size+' '+expected.sha)
+            throw new Error('La placa y este HTML son de versiones distintas. Usa el HTML de esta versión o la WiFi de Null.')
+          return
+        }
+        if(!line.startsWith('PART1 '+offset+' '))continue
+        const part=/^PART1 \d+ ([0-9a-f]{8}) ([a-zA-Z0-9+/]+={0,2})$/.exec(line)
+        if(!part)break
+        let binary
+        try { binary=atob(part[2]) } catch { break }
+        if(binary.length!==Math.min(block,expected.size-offset))break
+        const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0))
+        let crc=0xffffffff
+        for(const byte of bytes){
+          crc^=byte
+          for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
+        }
+        if((~crc>>>0)===parseInt(part[1],16))return bytes
+        break
+      }
+    }
+    throw new Error(offset===-1?'La placa no responde a la descarga USB. Comprueba el firmware o usa la WiFi de Null.':
+      'Se ha interrumpido la lectura. Revisa el cable y vuelve a conectar.')
+  }
+  try {
+    stop()
+    await port.open({baudRate:115200,bufferSize:65536,flowControl:'none'})
+    opened=true
+    stop()
+    reader=port.readable.getReader()
+    writer=port.writable.getWriter()
+    const end=performance.now()+5500
+    let hello=false
+    while(!boot || !hello) {
+      const line=await nextLine(end)
+      if(line==='NULL404/1')hello=true
+      const match=/^SAVE1 ([a-f0-9]{16}) /.exec(line)
+      if(match)boot=match[1]
+    }
+    await request(-1)
+    const result=new Uint8Array(expected.size)
+    for(let offset=0;offset<result.length;offset+=block){
+      const bytes=await request(offset)
+      result.set(bytes,offset)
+      notify(offset+bytes.length,result.length)
+    }
+    stop()
+    const sum=await crypto.subtle.digest('SHA-256',result)
+    const sha=Array.from(new Uint8Array(sum),n=>n.toString(16).padStart(2,'0')).join('')
+    stop()
+    if(sha!==expected.sha || result[0]!==77 || result[1]!==90)
+      throw new Error('La suma SHA-256 del archivo no coincide. Se ha descartado la descarga.')
+    return result
+  } finally {
+    if(reader){
+      try { await reader.cancel() } catch {}
+      reader.releaseLock()
+    }
+    if(writer)writer.releaseLock()
+    if(opened)await port.close()
+  }
+}
+
+const expected={size:248320,sha:'8d0652d7c9c1a0c61839de19f966298fd90cd0cc0723c1200318f1b99b12dade'}
+const $=id=>document.getElementById(id)
+const bar=document.querySelector('progress')
+let job, url
+function status404(message,error=false){
+  $('status').textContent=message
+  $('status').toggleAttribute('data-error',error)
+}
+if(!window.isSecureContext || !navigator.serial || !crypto.subtle){
+  $('connect').disabled=true
+  status404('Web Serial no está disponible. Abre el archivo en Chrome o Edge de escritorio o usa la WiFi de Null.',true)
+  $('help').open=true
+}
+$('cancel').onclick=()=>job?.abort()
+window.addEventListener('pagehide',()=>{job?.abort();if(url)URL.revokeObjectURL(url)})
+$('connect').onclick=async()=>{
+  if(job)return
+  job=new AbortController()
+  bar.value=0
+  $('count').textContent='0 %'
+  $('connect').disabled=true
+  status404('Elige el puerto de Null y pulsa Conectar.')
+  try{
+    const port=await navigator.serial.requestPort({filters:[{usbVendorId:0x303a,usbProductId:0x1001}]})
+    $('connect').hidden=true
+    $('cancel').hidden=false
+    status404('Buscando a Null en el puerto USB…')
+    $('quote').textContent='Un momento, voy a por los bytes.'
+    const file=await receive404(port,expected,job.signal,(done,total)=>{
+      if(!bar.value)status404('Leyendo desde la placa. Deja conectado el cable.')
+      bar.value=done*100/total
+      $('count').textContent=Math.floor(bar.value)+' %'
+      if(done===total)status404('Comprobando el archivo y cerrando el puerto…')
+    })
+    url=URL.createObjectURL(new Blob([file],{type:'application/octet-stream'}))
+    $('save').href=url
+    $('save').hidden=false
+    $('quote').textContent='Todo en orden. ¿Me invitas a café?'
+    $('count').textContent='SHA-256 ✓'
+    status404('Archivo verificado. Guárdalo, abre Null404-Setup.exe y pulsa Instalar.')
+  }catch(e){
+    const messages={
+      NotFoundError:'No has elegido puerto. Puedes volver a intentarlo.',
+      TimeoutError:'Null no responde. Revisa el cable y el puerto, o usa su WiFi.',
+      SecurityError:'El navegador no permite el puerto serie. Revisa los permisos o usa la WiFi de Null.',
+      NetworkError:'No se puede usar el puerto. Cierra 404 y otros monitores serie, y revisa el cable.',
+      InvalidStateError:'El puerto está ocupado. Cierra 404 desde el icono del gato.',
+      AbortError:'Lectura cancelada. Puedes volver a conectar.'
+    }
+    $('quote').textContent='Sigo aquí. Vamos otra vez.'
+    $('connect').hidden=false
+    $('connect').textContent='Volver a conectar'
+    $('count').textContent='—'
+    bar.value=0
+    status404(messages[e.name]||e.message,true)
+  }finally{
+    $('cancel').hidden=true
+    $('connect').disabled=false
+    job=null
+  }
+}
+</script>
+</html>

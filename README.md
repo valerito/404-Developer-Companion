@@ -95,14 +95,23 @@ La primera actualización recupera los valores disponibles de la antigua NVS. En
 
 ## Primera conexión
 
-El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/usb-serial-jtag-console.html) es un periférico fijo de serie y JTAG. La tarjeta permanece en la placa y Windows no la monta como unidad. La entrega del instalador funciona sin Internet.
+### Instalación por cable
 
-1. Conecta el PC a la WiFi `Null404-xxxx` con la clave temporal que aparece en el LCD. Acepta permanecer en la red sin Internet. Abre **http://192.168.4.1** por HTTP. Solo se admite un cliente. El panel se cierra tras diez minutos de inactividad o al pulsar BOOT.
-2. Descarga el instalador. Si la copia de la tarjeta difiere de la integrada, la placa sirve la integrada. En equipos sin WiFi usa directamente el archivo de la carpeta dist o un lector de tarjetas. El ejecutable carece de firma digital. Verifica su SHA-256 frente al repositorio de confianza y respeta las políticas del equipo.
-3. Pulsa BOOT para cerrar el panel y vuelve a tu WiFi habitual. Ejecuta el instalador y pulsa **Instalar**. Codex y Claude Code aparecen seleccionados. Puedes desmarcar los que no utilices. Crea un acceso directo en el escritorio y una carpeta en `%LOCALAPPDATA%\Null404`. Se queda en la bandeja del sistema. **Iniciar 404 al entrar en Windows** viene marcado en equipos nuevos y añade un acceso a la carpeta Inicio de tu usuario. Si actualizas, el instalador conserva la selección anterior. Para cambiarla, cierra 404 y vuelve a ejecutar el instalador, o usa **Configuración → Aplicaciones → Inicio** de Windows.
-4. 404 busca automáticamente el puerto USB de Espressif. Si hay varias placas o no aparece la hora en el LCD, elige el COM desde la bandeja. La app recuerda el puerto y espera la línea `NULL404/1` antes de enviar datos cada segundo. Es una identificación de protocolo, sin autenticación criptográfica. Si cambias de puerto, vuelve a seleccionarlo. Para reprogramar, elige Desconectar.
-5. Reinicia los agentes que ya estaban abiertos. Si Codex pide revisar los hooks, escribe **/hooks** en la CLI y acepta las entradas de Null404.exe que hayas comprobado. Prueba con una tarea. Es normal que AGENTS muestre idle cuando no hay actividad.
-6. Para desinstalar, pulsa con el botón derecho en el gato y elige **Salir**. Busca **Desinstalar 404 Developer Companion** en Inicio y confirma. Si lo necesitas, también puedes abrir [Desinstalar-404.exe](dist/Desinstalar-404.exe). El desinstalador quita la aplicación, sus accesos de escritorio e Inicio, sus preferencias y sus entradas en Codex y Claude Code. Deja los demás ajustes, las copias de seguridad, url.txt, el contador de commits y la placa intactos. Reinicia los agentes que estuvieran abiertos. El propio desinstalador queda en `%LOCALAPPDATA%\Null404` y puedes borrarlo después.
+Entrega [Instalar-404.html](dist/Instalar-404.html) junto con Null. Es una página local para el PC, independiente de Internet y de la microSD. Guarda el archivo en el PC antes de abrirlo. El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/usb-serial-jtag-console.html) funciona como puerto serie. La página no aparecerá como unidad USB al conectar la placa.
+
+1. Conecta Null con un cable de datos. Cierra los monitores serie y, si ya está instalado, sal de 404 desde el icono del gato. Abre **Instalar-404.html** en Chrome o Edge de escritorio.
+2. Pulsa **Conectar con Null** y selecciona su puerto USB. Al terminar la lectura pulsa **Guardar instalador**. La página libera el puerto antes de ofrecerte **Null404-Setup.exe**. La suma SHA-256 debe coincidir con la incluida en el HTML de confianza. El instalador carece de firma digital. Respeta las políticas del equipo.
+
+### Alternativa por WiFi
+
+Si no tienes el HTML o el navegador no permite usar el puerto, pulsa dos veces BOOT en **INSTALAR** o mantenlo cuatro segundos y suelta desde cualquier pantalla normal. Conecta el PC a la WiFi `Null404-xxxx` con la clave temporal de la pantalla. Abre **http://192.168.4.1** y descarga el instalador. Solo se admite un cliente. Si la copia de la microSD difiere de la integrada, la placa sirve la integrada. Pulsa BOOT para cerrar el panel y vuelve a tu WiFi habitual. El panel también se cierra al cabo de diez minutos sin actividad.
+
+### En Windows
+
+1. Ejecuta el instalador y pulsa **Instalar**. Codex y Claude Code aparecen seleccionados. Puedes desmarcar los que no utilices. Crea un acceso directo en el escritorio y una carpeta en `%LOCALAPPDATA%\Null404`. Se queda en la bandeja del sistema. **Iniciar 404 al entrar en Windows** viene marcado en equipos nuevos y añade un acceso a la carpeta Inicio de tu usuario. Si actualizas, el instalador conserva la selección anterior. Para cambiarla, cierra 404 y vuelve a ejecutar el instalador, o usa **Configuración → Aplicaciones → Inicio** de Windows.
+2. 404 busca automáticamente el puerto USB de Espressif. Si hay varias placas o no aparece la hora en el LCD, elige el COM desde la bandeja. La app recuerda el puerto y espera la línea `NULL404/1` antes de enviar datos cada segundo. Es una identificación de protocolo, sin autenticación criptográfica. Si cambias de puerto, vuelve a seleccionarlo. Para reprogramar, elige Desconectar.
+3. Reinicia los agentes que ya estaban abiertos. Si Codex pide revisar los hooks, escribe **/hooks** en la CLI y acepta las entradas de Null404.exe que hayas comprobado. Prueba con una tarea. Es normal que AGENTS muestre idle cuando no hay actividad.
+4. Para desinstalar, pulsa con el botón derecho en el gato y elige **Salir**. Busca **Desinstalar 404 Developer Companion** en Inicio y confirma. Si lo necesitas, también puedes abrir [Desinstalar-404.exe](dist/Desinstalar-404.exe). El desinstalador quita la aplicación, sus accesos de escritorio e Inicio, sus preferencias y sus entradas en Codex y Claude Code. Deja los demás ajustes, las copias de seguridad, url.txt, el contador de commits y la placa intactos. Reinicia los agentes que estuvieran abiertos. El propio desinstalador queda en `%LOCALAPPDATA%\Null404` y puedes borrarlo después.
 
 ### Comprobar la conexión
 
@@ -200,7 +209,7 @@ curl -H "X-Null: 404" -d "1" http://192.168.4.1/api/coffee
 
 ## Compilar y probar
 
-Requisitos de desarrollo en Windows 64 bits: Python 3, .NET Framework 4.8 con compilador C#, Arduino CLI y Node.js para las pruebas de galería. Desde PowerShell en la raíz del repositorio:
+Para desarrollar en Windows de 64 bits usa Python 3.10+, .NET Framework 4.8 con compilador C#, Arduino CLI y Node.js 22 o superior. Desde PowerShell en la raíz del repositorio:
 
 ```powershell
 $index = "https://espressif.github.io/arduino-esp32/package_esp32_index.json"
@@ -209,10 +218,15 @@ arduino-cli core install esp32:esp32@3.3.5 --additional-urls $index
 arduino-cli lib install --no-deps "Adafruit BusIO@1.17.4" "Adafruit GFX Library@1.12.4" "Adafruit ST7735 and ST7789 Library@1.11.0" "ArduinoJson@7.4.2"
 .\tools\build.ps1
 node tests/gallery.js
+node tests/usb.js
 python tests/check.py
 ```
 
 El script compila por separado la aplicación de bandeja, el desinstalador y el instalador. Comprueba en una carpeta temporal la instalación, la activación y desactivación del inicio automático y la retirada de los accesos. Incorpora el panel y el instalador con ambos ejecutables en `assets.h` y compila para ESP32C6 Dev Module con USB CDC activo y partición Huge APP. Para usar Arduino IDE, ejecuta primero `.\tools\build.ps1 -AssetsOnly` y abre `firmware/Null404/Null404.ino` con las mismas opciones. El panel incorpora [omggif 1.0.10](https://github.com/deanm/omggif) con su licencia incluida en web/omggif.js.
+
+El paso `python tools/assets.py` genera tanto el HTML autónomo como los recursos de la placa a partir del mismo instalador. Distribuye juntos el HTML y su versión de firmware. El cliente solo solicita metadatos y bloques del instalador en flash, con el identificador de arranque de Null. Cada bloque lleva su posición y CRC-32. La comprobación final usa el SHA-256 fijado en el HTML. Si no coincide se descartan los datos. No hay un servidor externo ni se ejecuta el archivo.
+
+`node tests/usb.js` ejecuta el cliente del HTML generado con puertos simulados. Para comprobar los bytes con una placa física cierra 404, instala pyserial y usa `node tests/usb.js --port COM10` con el puerto correcto. Esta comprobación emplea un puente de pruebas de solo lectura y compara el archivo completo con el de dist. Comprueba el selector de permisos y la descarga en un navegador por separado.
 
 La herramienta [Probar-BOOT.cmd](tests/Probar-BOOT.cmd) permite a desarrolladores verificar los hooks con dos solicitudes sintéticas y los permisos de BOOT habilitados. No se instala en el PC.
 
