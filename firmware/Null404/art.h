@@ -118,6 +118,7 @@ void drawPage(){
     case INSTALL:center(27,"Doble clic para WiFi",MINT);center(45,"Panel e instalador");center(65,"Windows / microSD",MUTED);
   }
 }
+#include "overlay.h"
 void render(){
   screen.fillScreen(BG);
   if(intro)welcome();
@@ -128,7 +129,8 @@ void render(){
     center(63,"BOOT para salir");
     center(75,"Cierre tras 10 min",MUTED);
   }else drawPage();
-  uint32_t color=waiting?(now/400%2?0x301900:0):failed?0x350004:busy?0x040828:
+  overlay();
+  uint32_t color=(waiting || requestId.length())?(now/400%2?0x301900:0):failed?0x350004:busy?0x040828:
     (codex=="done" || claude=="done")?0x002810:portal?0x120320:0x020204;
   static uint32_t prev=0xffffff;
   if(prev!=color){rgbLedWrite(8,color>>16,(color>>8)&255,color&255);prev=color;}

@@ -13,7 +13,7 @@ using System.Threading;
 using System.Net;
 using System.Linq;
 
-class Companion : ApplicationContext {
+partial class Companion : ApplicationContext {
     static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Null404");
     static readonly string Installed = Path.Combine(Root,"Null404.exe");
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
@@ -69,7 +69,15 @@ class Companion : ApplicationContext {
         string id=data.ContainsKey("session_id") ? Convert.ToString(data["session_id"]) : "default";
         using(var sha=SHA256.Create()) {
             string key=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(id)),0,10);
-            File.WriteAllText(Path.Combine(Root,agent+"-"+key+".evt"),state);
+            string file=Path.Combine(Root,agent+"-"+key+".evt");
+            File.WriteAllText(file,state);
+            if(state=="approval"){
+                string decision=AskButton(agent,data);
+                if(decision!=""){
+                    Console.Write(decision);
+                    if(File.ReadAllText(file)=="approval")File.WriteAllText(file,"idle");
+                }
+            }
         }
     }
     static string State(string agent) {
@@ -80,6 +88,7 @@ class Companion : ApplicationContext {
             if(age>86400) { File.Delete(file); continue; }
             if(age>600) continue;
             string state=File.ReadAllText(file);
+            if(state=="approval" && age>35)continue;
             if((state=="done" || state=="error") && age>15) continue;
             if(Array.IndexOf(rank,state)>Array.IndexOf(rank,result)) result=state;
         }
@@ -122,7 +131,8 @@ class Companion : ApplicationContext {
     }
     void ClosePort() {
         if(port!=null) {try {port.Dispose();}catch{} port=null;}
-        ready=false; buffer="";
+        ready=false; boardV2=false; buffer="";lock(gate){enabled=false;}
+        Finish(shown,"");
     }
     void Tick() {
         if(ticks++%60==0) CheckSite();
@@ -134,16 +144,13 @@ class Companion : ApplicationContext {
                 port=new SerialPort(chosen,115200){ReadTimeout=150,WriteTimeout=250,DtrEnable=true};
                 port.Open(); attempts=0;
             }
+            Receive();
             if(!ready) {
-                buffer+=port.ReadExisting();
-                ready=buffer.Contains("NULL404/1\n");
-                if(!ready) {
                     if(++attempts>6) {
                         ClosePort();icon.Text="404 | Sin respuesta de Null en "+chosen;
                         if(autoFind)chosen="";
                     }
                     return;
-                }
             }
             if(autoFind) {
                 File.WriteAllText(portFile,chosen);
@@ -155,7 +162,9 @@ class Companion : ApplicationContext {
             int cpu=Cpu();
             int[] usage=ReadUsage();
             string scene=Scene();
-            port.DiscardInBuffer();
+            bool canRespond=boardV2 && !Activity.Locked && File.Exists(ButtonPath) && File.ReadAllText(ButtonPath).Trim()==chosen;
+            lock(gate){enabled=canRespond;}
+            ServiceButton();
             port.WriteLine(Json.Serialize(new {v=1,cpu=cpu,ram=mem.load,clock=DateTime.Now.ToString("HH':'mm"),
                 codex=a,claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene}));
             icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}% | {3}",chosen,cpu,mem.load,scene);
@@ -170,7 +179,8 @@ class Companion : ApplicationContext {
         if(chosen!="" && SerialPort.GetPortNames().Contains(chosen))autoFind=false;
         else chosen=Integrations.FindPort();
         Microsoft.Win32.SystemEvents.SessionSwitch+=Activity.Session;
-        icon.Icon=SystemIcons.Application;
+        icon.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        new Thread(Listen){IsBackground=true}.Start();
         icon.Text="404 | Elige el puerto USB";
         var menu=new ContextMenuStrip();
         menu.Opening+=(s,e)=>{
@@ -190,6 +200,10 @@ class Companion : ApplicationContext {
             };
             menu.Items.Add(toggle);
             menu.Items.Add(demo<0?"Probar animaciones (44 s)":"Detener prueba",null,(o,args)=>{demo=demo<0?0:-1;});
+            menu.Items.Add("Probar permiso con BOOT",null,(o,args)=>BeginTest());
+            var button=new ToolStripMenuItem("Permisos reales con BOOT"){Checked=File.Exists(ButtonPath)};
+            button.Click+=(o,args)=>SetButton(!button.Checked);
+            menu.Items.Add(button);
             menu.Items.Add("Conectar agentes…",null,(o,args)=>{
                 bool codex,claude,usage;
                 if(Integrations.Prompt(false,out codex,out claude,out usage))
@@ -214,7 +228,7 @@ class Companion : ApplicationContext {
     }
     [STAThread] static int Main(string[] args) {
         if(args.Length==1 && args[0]=="--test")
-            return Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
+            return Decision("")=="" && Decision("allow").Contains("allow") && Decision("deny").Contains("deny") && !ValidPress("BTN other allow","current") && ValidPress("BTN current deny","current") && Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
                 Usage(Json.DeserializeObject("{\"context_window\":{\"total_input_tokens\":123},\"rate_limits\":{\"five_hour\":{\"used_percentage\":40}}}")).SequenceEqual(new[]{123,-1,40}) ? 0 : 1;
         Directory.CreateDirectory(Root);
         if(args.Length>0) {
@@ -241,7 +255,7 @@ class Companion : ApplicationContext {
                     File.Copy(Application.ExecutablePath,Installed,true);
                     dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                     dynamic link=shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"404 Developer Companion.lnk"));
-                    link.TargetPath=Installed;link.Save();
+                    link.TargetPath=Installed;link.IconLocation=Installed+",0";link.Save();
                     Integrations.Connect(Installed,codex,claude,usage);
                 } catch(Exception ex) {MessageBox.Show(ex.Message);return 1;}
             }

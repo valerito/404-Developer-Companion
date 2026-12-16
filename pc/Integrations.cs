@@ -116,8 +116,17 @@ internal static class Integrations {
             if(existing.Contains(name)) continue;
             var groups=hooks.ContainsKey(name)?hooks[name] as object[]:new object[0];
             if(groups==null)throw new IOException("Formato no reconocido en "+name);
-            if(Contains(groups,cmd))continue;
-            var entry=new {hooks=new[]{new {type="command",command=cmd,timeout=5}}};
+            if(Contains(groups,cmd)){
+                if(name=="PermissionRequest")foreach(Map group in groups)foreach(var entryObj in (object[])group["hooks"]){
+                    var h=entryObj as Map;
+                    if(h!=null && h.ContainsKey("command") && Same(h["command"] as string,cmd) &&
+                        h.ContainsKey("timeout") && Object.Equals(h["timeout"],5)){
+                        h["timeout"]=40;changed=true;
+                    }
+                }
+                continue;
+            }
+            var entry=new {hooks=new[]{new {type="command",command=cmd,timeout=name=="PermissionRequest"?40:5}}};
             hooks[name]=groups.Concat(new object[]{entry}).ToArray();
             changed=true;
         }
@@ -144,6 +153,7 @@ internal static class Integrations {
     }
     internal static bool Prompt(bool setup,out bool codex,out bool claude,out bool usage) {
         using(var form=new Form()){
+            form.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             form.Text="404  /  Developer Companion";
             form.Font=SystemFonts.MessageBoxFont;
             form.FormBorderStyle=FormBorderStyle.FixedDialog;

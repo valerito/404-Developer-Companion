@@ -2,7 +2,7 @@ param([switch]$AssetsOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot\.."
 New-Item -ItemType Directory -Force dist | Out-Null
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /out:dist\Null404-Setup.exe /r:System.Web.Extensions.dll pc\Companion.cs pc\Activity.cs pc\Integrations.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:pc\Null.ico /out:dist\Null404-Setup.exe /r:System.Web.Extensions.dll pc\Companion.cs pc\Activity.cs pc\Integrations.cs pc\Permissions.cs
 if ($LASTEXITCODE) {throw 'Error de compilación de Windows'}
 $p = Start-Process -FilePath '.\dist\Null404-Setup.exe' -ArgumentList '--test' -PassThru -Wait -WindowStyle Hidden
 if ($p.ExitCode) {throw 'Error de pruebas de Windows'}

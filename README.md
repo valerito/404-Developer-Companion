@@ -75,6 +75,21 @@ Null reacciona al uso de CPU y a los agentes. AGENTS muestra un robot por client
 
 La luz parpadea en ámbar si hace falta permiso. Rojo indica un fallo, azul indica trabajo y verde indica fin de turno. Un final de turno no garantiza que hayan pasado los tests. Tras cinco segundos sin datos USB, se descartan los estados activos. Los cafés y Pomodoros se conservan al reiniciar.
 
+## Avisos y decisiones con BOOT
+
+El icono de la cabeza de Null está en la bandeja de Windows. Los avisos de actividad y finalización aparecen unos segundos encima de la pantalla actual, incluida la galería. Las solicitudes de permiso tienen prioridad y activan la luz ámbar. Cuando acaba el aviso, se recupera la pantalla anterior.
+
+1. Conecta el dispositivo por USB. Con el botón derecho sobre Null, elige **Probar permiso con BOOT**. Es una simulación local. No ejecuta comandos ni concede permisos.
+2. Si quieres responder a peticiones reales, activa **Permisos reales con BOOT** en ese mismo menú. La opción viene desactivada. Actívala solo para una placa de confianza. Se recuerda el puerto COM y el protocolo USB no autentica criptográficamente la placa. Desactiva la opción antes de conectar otro dispositivo al mismo puerto.
+3. Ante una solicitud, comprueba los seis caracteres en la placa y en la ventana de Windows. Revisa toda la herramienta, sus parámetros y el directorio en el PC. Un toque breve rechaza la solicitud. Para aceptar solo esa operación, mantén BOOT dos segundos y suelta cuando se complete la barra. Una pulsación intermedia no toma una decisión.
+4. Si tienes dudas, pulsa **Continuar en el agente** o deja pasar los 30 segundos. 404 no devuelve ninguna autorización en ese caso. No se crean permisos permanentes. Si hay otra petición en curso, la segunda se deja al agente.
+
+La integración se limita a eventos PermissionRequest de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks). Los avisos de autenticación de Windows, la revisión de confianza de hooks y otros diálogos de la aplicación siguen en el PC. Se requiere una versión del cliente con soporte de estos hooks y una sesión local de Windows capaz de comunicar el hook con la bandeja. La solicitud pasa por una canalización local restringida al usuario y se muestra en memoria. Si el canal no está disponible o faltan datos, el agente mantiene su flujo normal.
+
+Para actualizar desde la versión anterior, vuelve a ejecutar el instalador o usa **Conectar agentes…**. El instalador amplía el tiempo de espera del hook de permiso de 404 de 5 a 40 segundos en los JSON. Si tenías el comando en config.toml, comprueba ese tiempo de espera en la entrada de Null404 para PermissionRequest. En Codex revisa los cambios en /hooks y reinicia los clientes.
+
+La prueba opcional [Probar-BOOT.cmd](tests/Probar-BOOT.cmd) usa dos entradas simuladas con los hooks instalados, sin iniciar los agentes. Abre 404 y habilita antes el botón para peticiones reales. La prueba muestra la respuesta JSON al aceptar la primera y rechazar la segunda. No ejecuta la operación de ejemplo.
+
 ## Conexión automática de los agentes
 
 Con las opciones predeterminadas, el instalador añade cinco eventos de actividad por agente. No necesitas copiar ejemplos, editar JSON ni utilizar la terminal para seleccionar el puerto. Para reintentar la conexión o añadir otro agente, abre **Conectar agentes…** en la bandeja. Desmarcar una opción omite su configuración en esa ejecución. No elimina las integraciones existentes.
@@ -94,7 +109,7 @@ Al cambiar un archivo JSON existente, el instalador guarda una copia con sufijo 
 "$LOCALAPPDATA/Null404/Null404.exe" --commit
 ```
 
-Reinicia los clientes tras configurar los hooks. Los comandos de evento reciben JSON por entrada estándar. Guardan solo el estado y un identificador de sesión resumido con SHA-256. Se agrupan las sesiones por agente y los estados de actividad caducan a los diez minutos sin eventos. La placa recibe métricas numéricas, categoría de actividad, hora y estados, sin prompts, claves, rutas, URL ni texto de las tareas. Las solicitudes se aprueban en el PC.
+Reinicia los clientes tras configurar los hooks. Los comandos de evento reciben JSON por entrada estándar. Guardan solo el estado y un identificador de sesión resumido con SHA-256. Se agrupan las sesiones por agente y los estados de actividad caducan a los diez minutos sin eventos. La placa recibe métricas numéricas, categoría de actividad, hora y estados, sin prompts, claves, rutas, URL ni texto de las tareas. Por defecto se decide en el PC. Si habilitas BOOT, también se envían el nombre corto de la herramienta y un identificador temporal a la placa.
 
 ## Panel y galería
 

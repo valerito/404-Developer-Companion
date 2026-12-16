@@ -11,6 +11,7 @@ internal static class Activity {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr handle, out uint pid);
     [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LastInput input);
     static volatile bool locked;
+    internal static bool Locked {get{return locked;}}
     public static void Session(object sender, SessionSwitchEventArgs e) {
         if(e.Reason==SessionSwitchReason.SessionLock) locked=true;
         if(e.Reason==SessionSwitchReason.SessionUnlock) locked=false;

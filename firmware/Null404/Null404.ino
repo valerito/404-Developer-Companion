@@ -44,9 +44,12 @@ void act() {
     default: page=PET;coffee();
   }
 }
+#include "alerts.h"
 void parseLine(){
   JsonDocument d;
-  if(deserializeJson(d,line) || d["v"]!=1 || !d["cpu"].is<int>() || !d["ram"].is<int>())return;
+  if(deserializeJson(d,line))return;
+  if(d["ask"].is<const char*>()){readAlert(d);return;}
+  if(d["v"]!=1 || !d["cpu"].is<int>() || !d["ram"].is<int>())return;
   cpu=constrain(d["cpu"].as<int>(),0,100); ram=constrain(d["ram"].as<int>(),0,100);
   site=d["site"]|-1;
   int total=max(0,d["commits"]|0);
@@ -61,18 +64,21 @@ void parseLine(){
   }
   activity=next;lastSample=now;
   pcTime=String(d["clock"]|"--:--").substring(0,5);
+  announce(0,"CODEX",d["codex"]|"idle",codex);
+  announce(1,"CLAUDE",d["claude"]|"idle",claude);
   codex=d["codex"]|"idle"; claude=d["claude"]|"idle";
   for(int i=0;i<3;i++)usage[i]=d["usage"][i]|-1;
   lastData=now; online=true;
 }
 void usb(){
   static uint32_t hello=0;
-  if(now-hello>=1000 && Serial) {Serial.print("NULL404/1\n");hello=now;}
+  if(now-hello>=1000 && Serial) {Serial.print("NULL404/1\nNULL404/BUTTON2\n");hello=now;}
   for(int n=0;n<512 && Serial.available();n++){
     char ch=Serial.read();
     if(ch=='\n'){parseLine();line="";}
     else if(line.length()<320)line+=ch;
   }
+  expireRequest();
   if(reward && now-awardAt>=5500)reward=false;
   if(online && now-lastData>5000){online=false;activity="off";codex=claude="idle";site=-1;pcTime="--:--";}
   bool ask=codex=="approval" || claude=="approval";
@@ -87,10 +93,25 @@ void usb(){
 void button(){
   static bool raw=false, down=false, pending=false;
   static uint32_t changed,pressed,released;
+  static bool swallowed=false;
   bool state=!digitalRead(9);
   if(raw!=state){raw=state;changed=now;}
+  if(requestId.length()){
+    pending=false;
+    if(!raw && !down && now-shownAt>450 && now-changed>50)armed=true;
+    if(down || raw)swallowed=true;
+  }
   if(raw!=down && now-changed>30){
     down=raw;
+    if(requestId.length()){
+      if(down && armed){holding=true;heldAt=now;armed=false;}
+      if(!down){
+        swallowed=false;
+        if(holding){holding=false;sendChoice(now-heldAt);}
+      }
+      return;
+    }
+    if(swallowed){if(!down)swallowed=false;return;}
     if(down)pressed=now;
     else if(!intro){
       uint32_t duration=now-pressed;

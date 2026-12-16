@@ -26,11 +26,15 @@ class InstallerTests {
             Check(events.Count==5,"fresh Codex");
             foreach(string k in Integrations.Events){
                 var handler=(Map)((object[])((Map)((object[])events[k])[0])["hooks"])[0];
+                Check((int)handler["timeout"]==(k=="PermissionRequest"?40:5),k+" timeout");
                 Check((string)handler["command"]=="\""+exe.Replace('\\','/')+"\" --hook codex",k+" path with spaces");
             }
             byte[] initial=File.ReadAllBytes(cf);
             Integrations.Configure(codex,exe,true,false);
             Check(File.ReadAllBytes(cf).SequenceEqual(initial) && !Directory.GetFiles(codex,"*.bak").Any(),"Codex reinstall");
+            File.WriteAllText(cf,File.ReadAllText(cf).Replace("\"timeout\": 40","\"timeout\": 5"));
+            Integrations.Configure(codex,exe,true,false);
+            Check(File.ReadAllBytes(cf).SequenceEqual(initial),"migrate permission timeout without duplicates");
             string cl=Path.Combine(root,"claude");
             string sf=Path.Combine(cl,"settings.json");
             Directory.CreateDirectory(cl);
