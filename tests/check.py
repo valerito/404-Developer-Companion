@@ -12,6 +12,10 @@ image = (dist / 'Null404.bin').read_bytes()
 setup = (dist / 'Null404-Setup.exe').read_bytes()
 assert len(image) <= 4 * 1024**2
 assert setup.startswith(b'MZ')
+assert (dist/'Desinstalar-404.exe').read_bytes() in setup
+assert b'Null404.exe' in setup
+if (repo/'build/Null404.exe').exists():
+    assert (repo/'build/Null404.exe').read_bytes() in setup
 assert image[0x8000:0x8002] == b'\xaa\x50'
 
 def verify(start, limit):

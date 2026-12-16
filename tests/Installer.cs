@@ -85,10 +85,22 @@ class InstallerTests {
             mine.TargetPath=installed;mine.Save();
             dynamic theirs=shell.CreateShortcut(other);
             theirs.TargetPath=System.Windows.Forms.Application.ExecutablePath;theirs.Save();
-            Uninstall.RemoveFiles(app,desktop,startup);
+            Uninstall.RemoveFiles(app,desktop,startup,root);
             Check(!File.Exists(installed) && !File.Exists(shortcut) && File.Exists(other),"remove app and only its shortcut");
             Check(File.Exists(Path.Combine(app,"notes.txt")) && File.Exists(Path.Combine(app,"settings.bak")) &&
                 Directory.GetFiles(app).Length==2,"retain user files and backups");
+            File.Delete(other);
+            Setup.Install(app,desktop,startup,root,true,true);
+            string removeLink=Path.Combine(root,"Desinstalar 404 Developer Companion.lnk");
+            string removeExe=Path.Combine(app,"Desinstalar-404.exe");
+            Check(File.Exists(shortcut) && File.Exists(other) && File.Exists(removeLink),"desktop, logon and uninstall shortcuts");
+            Check(File.ReadAllBytes(installed).SequenceEqual(File.ReadAllBytes(@"build\Null404.exe")) &&
+                File.ReadAllBytes(removeExe).SequenceEqual(File.ReadAllBytes(@"dist\Desinstalar-404.exe")),"exact release payloads");
+            Setup.Install(app,desktop,startup,root,false,false);
+            Check(!File.Exists(other) && File.ReadAllText(Path.Combine(app,"desktop-alerts.txt"))=="3","disable logon and preserve existing preferences");
+            Setup.Install(app,desktop,startup,root,true,false);
+            Uninstall.RemoveFiles(app,desktop,startup,root);
+            Check(!File.Exists(shortcut) && !File.Exists(other) && !File.Exists(removeLink) && !File.Exists(installed),"remove all three owned links and tray app");
             File.WriteAllText(sf,"{\"disableAllHooks\":true}");
             Integrations.Configure(cl,exe,false,true);
             Check(Read(sf).Count==1,"disabled hooks respected");

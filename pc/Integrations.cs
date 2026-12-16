@@ -83,6 +83,10 @@ internal static partial class Integrations {
         }
     }
     internal static bool Prompt(bool setup,out bool codex,out bool claude,out bool usage,out bool observe) {
+        bool start=false;
+        return Prompt(setup,out codex,out claude,out usage,out observe,ref start);
+    }
+    internal static bool Prompt(bool setup,out bool codex,out bool claude,out bool usage,out bool observe,ref bool start) {
         using(var form=new Form()){
             form.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             form.Text="404  /  Developer Companion";
@@ -109,6 +113,12 @@ internal static partial class Integrations {
                 flow.Controls.Add(observer);
                 flow.Controls.Add(new Label{AutoSize=true,MaximumSize=new Size(440,0),Text="Consulta los botones accesibles de esas aplicaciones en Windows. Los avisos de escritorio se resuelven en el PC."});
             }
+            var launch=new CheckBox{AutoSize=true,Checked=start,Text="Iniciar 404 al entrar en Windows"};
+            if(setup){
+                flow.Controls.Add(launch);
+                flow.Controls.Add(new Label{AutoSize=true,MaximumSize=new Size(440,0),
+                    Text="Para quitarlo, busca «Desinstalar 404 Developer Companion» en Inicio."});
+            }
             var accept=new Button{Text=setup?"Instalar":"Conectar",AutoSize=true,DialogResult=DialogResult.OK};
             var cancel=new Button{Text="Cancelar",AutoSize=true,DialogResult=DialogResult.Cancel};
             var buttons=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(0,14,0,0)};
@@ -116,6 +126,7 @@ internal static partial class Integrations {
             form.AcceptButton=accept;form.CancelButton=cancel;
             bool ok=form.ShowDialog()==DialogResult.OK;
             codex=a.Checked;claude=b.Checked;usage=claude && c.Checked;observe=setup && observer.Checked;
+            start=launch.Checked;
             return ok;
         }
     }

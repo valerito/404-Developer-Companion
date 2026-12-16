@@ -15,12 +15,13 @@ internal static class Uninstall {
         if(String.Equals((string)link.TargetPath,exe,StringComparison.OrdinalIgnoreCase) &&
            String.IsNullOrEmpty((string)link.Arguments))File.Delete(file);
     }
-    internal static void RemoveFiles(string root,string desktop,string startup){
+    internal static void RemoveFiles(string root,string desktop,string startup,string programs){
         if((File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0)
             throw new IOException("La carpeta de 404 es un enlace. Comprueba su destino.");
         string exe=Path.Combine(root,"Null404.exe");
         if(!String.IsNullOrEmpty(desktop))RemoveLink(Path.Combine(desktop,ShortcutName),exe);
         if(!String.IsNullOrEmpty(startup))RemoveLink(Path.Combine(startup,ShortcutName),exe);
+        if(!String.IsNullOrEmpty(programs))RemoveLink(Path.Combine(programs,"Desinstalar "+ShortcutName),Path.Combine(root,"Desinstalar-404.exe"));
         File.Delete(exe);
         foreach(string name in new[]{"port.txt","button-port.txt","desktop-alerts.txt","desktop-check.txt",
             "activity-off","usage.json","claude.example.json","codex.example.json","usage.example.json"}){
@@ -53,7 +54,7 @@ internal static class Uninstall {
                 }
                 Integrations.RemoveAgents(exe);
                 RemoveFiles(root,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-                    Environment.GetFolderPath(Environment.SpecialFolder.Startup));
+                    Environment.GetFolderPath(Environment.SpecialFolder.Startup),Environment.GetFolderPath(Environment.SpecialFolder.Programs));
                 mutex.ReleaseMutex();
             }
             MessageBox.Show("404 se ha desinstalado. Reinicia los agentes abiertos. Puedes borrar este desinstalador.",Title);
