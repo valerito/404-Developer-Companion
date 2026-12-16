@@ -30,6 +30,12 @@ bool cxQuestion=false;
 bool sd=false, online=false, portal=false, intro=true, waiting=false, busy=false, failed=false;
 uint32_t startIntro, lastData, lastWeb, now, noteAt, focusAt, rollAt;
 bool focusing=false, rolling=false;
+bool installHintPending=true, showingInstallHint=false;
+void showInstallHint(){
+  installHintPending=false;
+  showingInstallHint=true;
+  page=INSTALL;
+}
 const char* actions[]={"Culpa al backend","Lee el error","Pide otro cafe","Prueba con flexbox","Un console.log mas","Borra node_modules","Pregunta a Null","Hoy no hay deploy"};
 int decision=0;
 void say(String s) { sipping=false;note=s.substring(0,25);noteAt=millis(); }
@@ -96,6 +102,9 @@ void parseLine(){
   codex=d["codex"]|"idle"; claude=d["claude"]|"idle";
   for(int i=0;i<3;i++)usage[i]=d["usage"][i]|-1;
   lastData=now; online=true;
+  installHintPending=false;
+  if(showingInstallHint && page==INSTALL)page=PET;
+  showingInstallHint=false;
 }
 void usb(){
   static uint32_t hello=0,rearm=0;
@@ -138,6 +147,7 @@ void button(){
   }
   if(raw!=down && now-changed>30){
     down=raw;
+    if(down && !intro){installHintPending=false;showingInstallHint=false;}
     if(requestId.length()){
       if(down && armed){holding=true;heldAt=now;armed=false;}
       if(!down){
@@ -178,6 +188,11 @@ void setup(){
 void loop(){
   now=millis();
   usb();button();
+  // On a previously played board, a new PC still needs the install address.
+  if(installHintPending && !intro && now-startIntro>=8000){
+    installHintPending=false;
+    if(!online && page==PET && !portal && !sendingSetup() && digitalRead(9))showInstallHint();
+  }
   if(portal){
     web.handleClient();
     if(millis()-lastWeb>600000){stopAP();page=PET;}

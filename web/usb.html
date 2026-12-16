@@ -3,7 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>404 Developer Companion · Instalar por USB</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Instalar Null por USB</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--mint:#81f1c7;--pink:#ffb29c;--soft:#bebbd3;--accent:#c5abff;--line:#39374f;--mono:Consolas,'Courier New',monospace}
@@ -45,7 +47,7 @@ details{margin-top:19px;color:var(--soft);font-size:14px}
 summary{cursor:pointer;color:var(--accent);font-weight:600}
 details p{margin:9px 0}
 code{overflow-wrap:anywhere;font:13px var(--mono)}
-footer{color:var(--soft);margin-top:18px;font-size:13px;flex-wrap:wrap}
+footer{overflow-wrap:anywhere;color:var(--soft);margin-top:18px;font-size:13px;flex-wrap:wrap}
 footer details{margin:0;max-width:100%}
 @media(max-width:750px){
  main{max-width:520px;padding:20px 0}article{display:block}figure{padding:0;flex-direction:row;align-items:center;border:0;background:#302958}figure svg{width:42%}figure .row{display:none}figcaption{margin:16px;font-size:13px}section{padding:24px}header{font-size:14px}header>small{display:none}
@@ -94,17 +96,17 @@ footer details{margin:0;max-width:100%}
 <progress max="100" value="0" aria-label="Lectura del instalador"></progress>
 <div id="status" role="status">Usa Chrome o Edge en el PC. Si 404 ya está abierto, sal desde el icono del gato.</div>
 </div>
-<button id="connect">Conectar con Null &nbsp; →</button>
+<button id="connect">Conectar con Null</button>
 <button id="cancel" hidden>Cancelar lectura</button>
-<a id="save" download="Null404-Setup.exe" hidden>Guardar instalador &nbsp; ↓</a>
+<a id="save" download="Null404-Setup.exe" hidden>Guardar instalador</a>
 <details id="help"><summary>¿No aparece Null? Usa su WiFi</summary>
 <p>Mantén BOOT cuatro segundos y suelta. Conecta el PC a <b>Null404-xxxx</b> con la clave de la pantalla. Abre <b>http://192.168.4.1</b>, descarga el instalador y pulsa BOOT para cerrar la red.</p>
 <p>Si hay varias placas, desconecta las demás. Cierra los monitores serie que usen el puerto.</p>
 </details>
 </section>
 </article>
-<footer><span>Lectura local · Sin Internet ni microSD</span>
-<details><summary>Integridad · SHA-256</summary><p>El instalador no tiene firma digital. El HTML debe proceder de una fuente de confianza.</p><code>%%SHA%%</code></details></footer>
+<footer><span>https://nullusb.compsaonline-3283.chatgpt.site</span>
+<details><summary>Integridad · SHA-256</summary><p>El instalador no tiene firma digital. La página comprueba la huella del archivo antes de guardarlo.</p><code>%%SHA%%</code></details></footer>
 </main>
 <script>
 /*USB_CLIENT*/
@@ -118,7 +120,7 @@ function status404(message,error=false){
 }
 if(!window.isSecureContext || !navigator.serial || !crypto.subtle){
   $('connect').disabled=true
-  status404('Web Serial no está disponible. Abre el archivo en Chrome o Edge de escritorio o usa la WiFi de Null.',true)
+  status404('Web Serial no está disponible. Abre esta página en Chrome o Edge de escritorio o usa la WiFi de Null.',true)
   $('help').open=true
 }
 $('cancel').onclick=()=>job?.abort()

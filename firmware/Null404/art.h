@@ -63,7 +63,9 @@ void welcome(){
   }else if(t<28000){
     center(13,"FELIZ",GOLD,2);center(37,"AMIGO INVISIBLE",WHITE);center(55,"2026",MINT,2);
   }else {
-    intro=false;page=online?PET:INSTALL;
+    intro=false;
+    if(online)page=PET;
+    else showInstallHint();
   }
 }
 void gallery(){
@@ -109,10 +111,12 @@ void drawPage(){
       if(usage[2]>=0)bar(7,65,146,min(usage[2],100),GOLD);
       break;
     case INSTALL:
-      center(19,"Abre en Chrome o Edge",WHITE);
-      center(32,"Instalar-404.html",MINT);
-      center(49,"Sin el archivo?",LILAC);
-      center(63,"Doble clic para WiFi",GOLD);
+      center(18,"Abre en Chrome o Edge",WHITE);
+      box(8,29,144,36,PANEL);
+      label(26,32,"https://nullusb.",MINT);
+      label(26,43,"compsaonline-3283.",MINT);
+      label(26,54,"chatgpt.site",MINT);
+      center(71,"Doble clic para WiFi",GOLD);
       break;
   }
 }

@@ -97,14 +97,14 @@ La primera actualización recupera los valores disponibles de la antigua NVS. En
 
 ### Instalación por cable
 
-Entrega [Instalar-404.html](dist/Instalar-404.html) junto con Null. Es una página local para el PC, independiente de Internet y de la microSD. Guarda el archivo en el PC antes de abrirlo. El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/usb-serial-jtag-console.html) funciona como puerto serie. La página no aparecerá como unidad USB al conectar la placa.
+Abre **https://nullusb.compsaonline-3283.chatgpt.site** en el PC. La dirección aparece en la tarjeta y en **INSTALAR** tras la presentación o tras unos segundos al encender sin 404. La web solo contiene el lector. El instalador se lee directamente de Null. Si ya tienes [Instalar-404.html](dist/Instalar-404.html), funciona también sin Internet. Al cambiar el instalador, vuelve a publicar únicamente ese HTML regenerado como index.html para que coincidan el tamaño y la huella. El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/usb-serial-jtag-console.html) funciona como puerto serie. La página no aparecerá como unidad USB al conectar la placa.
 
-1. Conecta Null con un cable de datos. Cierra los monitores serie y, si ya está instalado, sal de 404 desde el icono del gato. Abre **Instalar-404.html** en Chrome o Edge de escritorio.
+1. Conecta Null con un cable de datos. Cierra los monitores serie y, si ya está instalado, sal de 404 desde el icono del gato. Abre el enlace o el HTML local en Chrome o Edge de escritorio.
 2. Pulsa **Conectar con Null** y selecciona su puerto USB. Al terminar la lectura pulsa **Guardar instalador**. La página libera el puerto antes de ofrecerte **Null404-Setup.exe**. La suma SHA-256 debe coincidir con la incluida en el HTML de confianza. El instalador carece de firma digital. Respeta las políticas del equipo.
 
 ### Alternativa por WiFi
 
-Si no tienes el HTML o el navegador no permite usar el puerto, pulsa dos veces BOOT en **INSTALAR** o mantenlo cuatro segundos y suelta desde cualquier pantalla normal. Conecta el PC a la WiFi `Null404-xxxx` con la clave temporal de la pantalla. Abre **http://192.168.4.1** y descarga el instalador. Solo se admite un cliente. Si la copia de la microSD difiere de la integrada, la placa sirve la integrada. Pulsa BOOT para cerrar el panel y vuelve a tu WiFi habitual. El panel también se cierra al cabo de diez minutos sin actividad.
+Si no puedes abrir la página o el navegador no permite usar el puerto, pulsa dos veces BOOT en **INSTALAR** o mantenlo cuatro segundos y suelta desde cualquier pantalla normal. Conecta el PC a la WiFi `Null404-xxxx` con la clave temporal de la pantalla. Abre **http://192.168.4.1** y descarga el instalador. Solo se admite un cliente. Si la copia de la microSD difiere de la integrada, la placa sirve la integrada. Pulsa BOOT para cerrar el panel y vuelve a tu WiFi habitual. El panel también se cierra al cabo de diez minutos sin actividad.
 
 ### En Windows
 
@@ -224,7 +224,7 @@ python tests/check.py
 
 El script compila por separado la aplicación de bandeja, el desinstalador y el instalador. Comprueba en una carpeta temporal la instalación, la activación y desactivación del inicio automático y la retirada de los accesos. Incorpora el panel y el instalador con ambos ejecutables en `assets.h` y compila para ESP32C6 Dev Module con USB CDC activo y partición Huge APP. Para usar Arduino IDE, ejecuta primero `.\tools\build.ps1 -AssetsOnly` y abre `firmware/Null404/Null404.ino` con las mismas opciones. El panel incorpora [omggif 1.0.10](https://github.com/deanm/omggif) con su licencia incluida en web/omggif.js.
 
-El paso `python tools/assets.py` genera tanto el HTML autónomo como los recursos de la placa a partir del mismo instalador. Distribuye juntos el HTML y su versión de firmware. El cliente solo solicita metadatos y bloques del instalador en flash, con el identificador de arranque de Null. Cada bloque lleva su posición y CRC-32. La comprobación final usa el SHA-256 fijado en el HTML. Si no coincide se descartan los datos. No hay un servidor externo ni se ejecuta el archivo.
+El paso `python tools/assets.py` genera tanto el HTML autónomo como los recursos de la placa a partir del mismo instalador. Mantén sincronizados el HTML publicado y el instalador del firmware. El cliente solo solicita metadatos y bloques del instalador en flash, con el identificador de arranque de Null. Cada bloque lleva su posición y CRC-32. La comprobación final usa el SHA-256 fijado en el HTML. Si no coincide se descartan los datos. El servidor aloja la página. La transferencia del ejecutable es local y el navegador no lo ejecuta.
 
 `node tests/usb.js` ejecuta el cliente del HTML generado con puertos simulados. Para comprobar los bytes con una placa física cierra 404, instala pyserial y usa `node tests/usb.js --port COM10` con el puerto correcto. Esta comprobación emplea un puente de pruebas de solo lectura y compara el archivo completo con el de dist. Comprueba el selector de permisos y la descarga en un navegador por separado.
 
