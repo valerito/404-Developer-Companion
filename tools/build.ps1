@@ -2,7 +2,7 @@ param([switch]$AssetsOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot\.."
 New-Item -ItemType Directory -Force build,dist | Out-Null
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /lib:"$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll /target:winexe /win32icon:pc\Null.ico /out:build\Null404.exe /r:System.Web.Extensions.dll pc\Companion.cs pc\Progress.cs pc\Activity.cs pc\Integrations.cs pc\AgentSettings.cs pc\Permissions.cs pc\DesktopAlerts.cs pc\CodexSessions.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /lib:"$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll /target:winexe /win32icon:pc\Null.ico /out:build\Null404.exe /r:System.Web.Extensions.dll pc\Companion.cs pc\Progress.cs pc\Guild.cs pc\Activity.cs pc\Integrations.cs pc\AgentSettings.cs pc\Permissions.cs pc\DesktopAlerts.cs pc\CodexSessions.cs
 if ($LASTEXITCODE) {throw 'Error de compilación de Windows'}
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /out:build\CodexTests.exe pc\CodexSessions.cs tests\CodexSessions.cs
 if ($LASTEXITCODE) {throw 'Error compilando las pruebas de Codex'}

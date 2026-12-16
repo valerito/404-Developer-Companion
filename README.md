@@ -31,7 +31,34 @@ Deja el dispositivo en **NULL**. Windows envía una categoría por segundo y Nul
 
 Se reconoce la aplicación en primer plano por su proceso y se consulta el tiempo desde la última interacción. Se trata de una aproximación. Si estás leyendo en un editor, Null empieza tecleando. No registra teclas, títulos de ventanas, URLs ni contenido. No identifica qué web tienes abierta ni si Spotify reproduce música en segundo plano. Los estados de agentes en segundo plano y los commits requieren los hooks opcionales de abajo.
 
-Un minuto acumulado en editor o terminal suma 1 XP. Un incremento del contador de commits durante la conexión suma 5 XP y un Pomodoro terminado suma 10 XP. Cada 20 XP se sube un nivel. La placa guarda el progreso en la flash interna y verifica cada escritura. Los rangos de LOGROS son Becario, Junior, Senior y Arquitecto. Null reacciona al café, las tareas terminadas, los permisos pendientes, los horarios nocturnos, la CPU al 85 % y la RAM al 90 %.
+Null tiene **168 frases en 21 grupos**. Cada situación tiene ocho frases que se barajan por separado. Cuando vuelves al editor después de una reunión, Null sigue con las que aún le quedaban para ese contexto. Al reiniciar la placa empieza un nuevo reparto.
+
+## El gremio de Null
+
+![Ficha, logros, guía y ejemplos de premios en la pantalla](docs/gremio.png)
+
+*Vistas simuladas con datos de ejemplo. También puedes ver la [ficha de Windows](docs/ficha.png) y la [guía de XP](docs/guia.png).*
+
+Haz **doble clic en el gato de la bandeja de Windows** para abrir la ficha en directo. En **Medallas** puedes consultar el nivel, el rango, la XP que falta y los nueve objetivos. **Guía de XP** explica las recompensas. También puedes abrir ambas pestañas desde el menú del botón derecho.
+
+En la placa, da toques cortos a BOOT. Desde NULL pasarás por AGENTS y luego por **FICHA**, **LOGROS** y **GUIA XP**. Prueba la subida de nivel con una doble pulsación en GUIA XP o con **Probar subida en Null** en Windows. Verás a Null ascender a Junior en una simulación sin cambios en la partida.
+
+| Acción | Recompensa |
+| --- | --- |
+| Un minuto acumulado en editor o terminal con detección activa | +1 XP |
+| Aumento del contador de commits durante la conexión | +5 XP por actualización del contador |
+| Terminar un Pomodoro de 25 minutos | +10 XP |
+| Desbloquear una medalla nueva | +5 XP extra por medalla |
+
+Cada 20 XP se sube un nivel. Los rangos empiezan en Becario (1), Junior (5), Senior (15), Arquitecto (30), Maestro (50), Leyenda (75) y Gato mítico (99). Cada premio aparece con su motivo. Al subir de nivel, Null salta sobre un pedestal y luce una corona. Los avisos de los agentes tienen prioridad y la celebración se reanuda al terminar.
+
+| Colección | Primera medalla | Segunda medalla | Tercera medalla |
+| --- | --- | --- | --- |
+| Cafés | 3 · Barista | 10 · Doble carga | 30 · Café infinito |
+| Pomodoros | 1 · Sin distracciones | 5 · Modo monje | 20 · Maestro zen |
+| Commits | 1 · Primera rama | 10 · Revisor | 50 · Guardián de main |
+
+La habitación gana una planta con 3 medallas, una copa con 6 y una corona con 9. **Los contadores anteriores cuentan para las medallas**, sin sumar XP retroactiva. Por ejemplo, si Null lleva dos cafés, dale otro con una doble pulsación en NULL y ganará Barista y 5 XP. La placa guarda el progreso en la flash interna y verifica cada escritura.
 
 ## Preparar el regalo
 
@@ -74,7 +101,7 @@ El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp
 | Gesto | Resultado |
 | --- | --- |
 | Pulsación breve | Siguiente pantalla |
-| Doble pulsación | Café para Null, girar la ruleta, iniciar o cancelar el Pomodoro, o abrir WiFi en INSTALAR |
+| Doble pulsación | En FICHA y LOGROS avanza a la siguiente pantalla. En GUIA XP simula la subida. En RULETA gira, en FOCUS inicia o cancela el Pomodoro y en INSTALAR abre WiFi. En las demás pantallas da café a Null |
 | Mantener 1–3 segundos y soltar | Volver a Null o abrir WiFi desde INSTALAR |
 | Mantener 4 segundos y soltar | Abrir WiFi desde cualquier pantalla normal |
 | Pulsar dentro del panel | Cerrar la red |
@@ -172,6 +199,8 @@ python tests/check.py
 El script compila por separado la aplicación de bandeja, el desinstalador y el instalador. Comprueba en una carpeta temporal la instalación, la activación y desactivación del inicio automático y la retirada de los accesos. Incorpora el panel y el instalador con ambos ejecutables en `assets.h` y compila para ESP32C6 Dev Module con USB CDC activo y partición Huge APP. Para usar Arduino IDE, ejecuta primero `.\tools\build.ps1 -AssetsOnly` y abre `firmware/Null404/Null404.ino` con las mismas opciones. El panel incorpora [omggif 1.0.10](https://github.com/deanm/omggif) con su licencia incluida en web/omggif.js.
 
 Las pruebas de Codex usan registros sintéticos e incluyen preguntas asíncronas, permisos, respuestas de otras herramientas, lectura parcial, interrupciones y caducidad. Para empaquetar una copia ya compilada, colócala en `build/Null404.exe`, ejecuta `tools/build-uninstaller.ps1` y luego `tools/build-installer.ps1`.
+
+La prueba `tests/guild.cpp` se compila con C++14 y comprueba la variedad de frases, el ancho de pantalla, los umbrales de XP y medallas y la pausa de premios durante los avisos.
 
 La prueba independiente `tests/progress.cpp` se compila con C++11 o posterior. Simula reinicios, cancelación, pérdida de alimentación, rotación y recuperación sin utilizar el ESP32.
 

@@ -179,12 +179,13 @@ partial class Companion : ApplicationContext {
             if((attention&DesktopAlerts.Claude)!=0)b="approval";
             int cpu=Cpu();
             int[] usage=ReadUsage();
+            bool sceneDemo=demo>=0;
             string scene=Scene();
             bool canRespond=boardV2 && !Activity.Locked && File.Exists(ButtonPath) && File.ReadAllText(ButtonPath).Trim()==chosen;
             lock(gate){enabled=canRespond;}
             ServiceButton();
             port.WriteLine(Json.Serialize(new {v=1,cpu=cpu,ram=mem.load,clock=DateTime.Now.ToString("HH':'mm"),
-                codex=a,cxQuestion=local=="question",claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene}));
+                codex=a,cxQuestion=local=="question",claude=b,site=site,commits=CommitCount(),usage=usage,activity=scene,sceneDemo=sceneDemo}));
             icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}% | {3}",chosen,cpu,mem.load,scene);
         } catch {ClosePort(); icon.Text="404 | Esperando "+chosen;}
     }
@@ -218,6 +219,9 @@ partial class Companion : ApplicationContext {
                     ClosePort();autoFind=false;chosen=name;File.WriteAllText(portFile,name);icon.Text="404 | Esperando "+name;
                 });
             }
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Ficha de Null…",null,(o,args)=>OpenGuild(false));
+            menu.Items.Add("Guía de XP…",null,(o,args)=>OpenGuild(true));
             menu.Items.Add(new ToolStripSeparator());
             var toggle=new ToolStripMenuItem("Devagotchi · detectar actividad"){Checked=detect};
             toggle.Click+=(o,args)=>{
@@ -264,13 +268,14 @@ partial class Companion : ApplicationContext {
             menu.Items.Add("Salir",null,(o,args)=>ExitThread());
         };
         menu.Items.Add("404");
+        icon.MouseDoubleClick+=(s,e)=>{if(e.Button==MouseButtons.Left)OpenGuild(false);};
         icon.ContextMenuStrip=menu;icon.Visible=true;
         if(chosen=="") icon.ShowBalloonTip(10000,"Null ha llegado","Buscando a Null por USB. Si hay varias placas, elige el COM con el botón derecho.",ToolTipIcon.Info);
-        timer.Interval=1000;timer.Tick+=(s,e)=>Tick();timer.Start();
+        timer.Interval=1000;timer.Tick+=(s,e)=>{Tick();UpdateGuild();};timer.Start();
     }
     protected override void ExitThreadCore() {
         Microsoft.Win32.SystemEvents.SessionSwitch-=Activity.Session;
-        timer.Stop(); ClosePort();icon.Visible=false;icon.Dispose();base.ExitThreadCore();
+        timer.Stop();if(guild!=null)guild.Dispose(); ClosePort();icon.Visible=false;icon.Dispose();base.ExitThreadCore();
     }
     [STAThread] static int Main(string[] args) {
         if(args.Length==1 && args[0]=="--test")

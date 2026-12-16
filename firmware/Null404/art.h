@@ -48,6 +48,7 @@ void robot(int x,int y,String state,uint16_t c){
   box(x+5,y+16,14,4,MUTED);
   if(state=="approval")label(x+28,y-3,"!",GOLD,2);
 }
+#include "guildArt.h"
 #include "pet.h"
 void welcome(){
   uint32_t t=now-startIntro;
@@ -95,12 +96,9 @@ void drawPage(){
     case SITE:
       if(site<0){center(34,"Configura url.txt");center(49,"en Windows",MUTED);}
       else{center(25,site?"ONLINE":"FUEGO",site?MINT:RED,2);center(58,site?"HTTP correcto":"Era la cache?");}break;
-    case XP:
-      label(7,22,"Cafes     "+String(coffees),GOLD);
-      label(7,36,"Pomodoros "+String(sessions),MINT);
-      label(7,50,"Commits   "+String(commits),LILAC);
-      center(66,"LV"+String(petLevel())+"  "+String(experience)+" XP",GOLD);
-      center(77,petLevel()>=30?"Arquitecto":petLevel()>=15?"Senior":petLevel()>=5?"Junior":"Becario");break;
+    case SHEET:characterPage();break;
+    case XP:badgePage();break;
+    case GUIDE:guidePage();break;
     case CASINO:center(27,actions[decision],GOLD);center(60,"Doble clic para girar",MUTED);break;
     case FOCUS:{
       int left=focusing?1500-(now-focusAt)/1000:1500;
@@ -129,11 +127,17 @@ void render(){
     center(63,"BOOT para salir");
     center(75,"Cierre tras 10 min",MUTED);
   }else drawPage();
+  bool pause=intro || portal || !saveOK || waiting || requestId.length() ||
+             (flashText.length() && now-flashAt<3200);
+  for(auto &b:banners)if(b.text.length() && now-b.at<3600)pause=true;
+  const auto *event=feed.tick(now,pause);
+  if(event)drawAward(*event,feed.elapsed);
   overlay();
   if(!saveOK && !requestId.length()){
     box(0,70,160,16,RED);center(74,"Error al guardar",WHITE);
   }
-  uint32_t color=(waiting || requestId.length())?(now/400%2?0x301900:0):failed?0x350004:busy?0x040828:
+  uint32_t color=(waiting || requestId.length())?(now/400%2?0x301900:0):failed?0x350004:
+    event && event->promoted()?(now/320%2?0x281600:0x100924):event?0x002410:busy?0x040828:
     (codex=="done" || claude=="done")?0x002810:portal?0x120320:0x020204;
   static uint32_t prev=0xffffff;
   if(prev!=color){rgbLedWrite(8,color>>16,(color>>8)&255,color&255);prev=color;}

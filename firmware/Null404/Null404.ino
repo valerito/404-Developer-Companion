@@ -6,25 +6,25 @@
 #include <WebServer.h>
 #include <WiFi.h>
 #include "assets.h"
+#include "rpg.h"
 
 Adafruit_ST7789 lcd(&SPI,14,15,21);
 GFXcanvas16 screen(160,86);
 WebServer web(80);
 const uint16_t BG=0x1085, PANEL=0x2129, WHITE=0xf79e, MINT=0x67d7, LILAC=0xb47f,
  GOLD=0xfe68, RED=0xfb0d, DARK=0x0842, BLUE=0x5d1f, MUTED=0x94d6;
-const char* titles[]={"NULL","AGENTS","SYSTEM","PRODUCTION","LOGROS","RULETA","FOCUS","RELOJ","GALERIA","INSTALAR","TOKENS / CLAUDE"};
-enum {PET,AGENTS,SYSTEM_PC,SITE,XP,CASINO,FOCUS,CLOCK_PC,GALLERY,INSTALL,TOKENS};
+const char* titles[]={"NULL","AGENTS","FICHA","LOGROS","GUIA XP","SYSTEM","PRODUCTION","RULETA","FOCUS","RELOJ","GALERIA","INSTALAR","TOKENS / CLAUDE"};
+enum {PET,AGENTS,SHEET,XP,GUIDE,SYSTEM_PC,SITE,CASINO,FOCUS,CLOCK_PC,GALLERY,INSTALL,TOKENS,PAGE_COUNT};
 int usage[3]={-1,-1,-1};
 int page=0, cpu=0, ram=0, site=-1, commits=0, coffees=0, sessions=0, brightness=35;
 String activity="off";
 int experience=0;
 uint32_t awardAt=0, activityTime=0, lastSample=0;
-bool reward=false;
-bool saveProgress();
-void gainXP(int amount){
-  int value=min(9999,experience+amount);
-  if(value!=experience){experience=value;saveProgress();}
-}
+bool reward=false,sceneDemo=false;
+Guild::Feed feed;
+int petLevel(){return Guild::level(experience);}
+int badgeCount(){return Guild::medals(coffees,sessions,commits);}
+bool sipping=false;
 String codex="idle", claude="idle", pcTime="--:--", line, note, pass, ssid;
 bool cxQuestion=false;
 bool sd=false, online=false, portal=false, intro=true, waiting=false, busy=false, failed=false;
@@ -32,15 +32,26 @@ uint32_t startIntro, lastData, lastWeb, now, noteAt, focusAt, rollAt;
 bool focusing=false, rolling=false;
 const char* actions[]={"Culpa al backend","Lee el error","Pide otro cafe","Prueba con flexbox","Un console.log mas","Borra node_modules","Pregunta a Null","Hoy no hay deploy"};
 int decision=0;
-void say(String s) { note=s.substring(0,25);noteAt=millis(); }
+void say(String s) { sipping=false;note=s.substring(0,25);noteAt=millis(); }
 #include "storage.h"
-bool coffee() {
-  coffees=min(coffees+1,9999);
+#include "banter.h"
+bool award(Guild::Source reason,int from,int to){
+  Guild::Award a=Guild::makeAward(experience,reason,from,to);
+  experience=a.after;
   if(!saveProgress())return false;
-  say(coffees%2 ? "Cafe HTTP 418, gracias." : "Ahora si compilo.");return true;
+  feed.add(a);
+  return true;
+}
+bool coffee(){
+  int old=coffees;coffees=min(coffees+1,9999);
+  if(!award(Guild::Coffee,old,coffees))return false;
+  say(drawLine(Espresso));sipping=true;return true;
 }
 void act() {
   switch(page) {
+    case GUIDE: feed.preview();break;
+    case SHEET: page=XP;break;
+    case XP: page=GUIDE;break;
     case FOCUS: focusing=!focusing;focusAt=now;break;
     case CASINO: rollAt=now;rolling=true;break;
     case INSTALL: break;
@@ -51,6 +62,10 @@ void act() {
 void parseLine(){
   JsonDocument d;
   if(deserializeJson(d,line))return;
+  if(d["levelDemo"].is<const char*>()){
+    if(!strcmp(d["levelDemo"].as<const char*>(),bootToken))feed.preview();
+    return;
+  }
   if(d["planReset"].is<int>() && d["boot"].is<const char*>()){
     planReset(d["boot"].as<const char*>(),d["planReset"].as<int>());return;
   }
@@ -60,18 +75,18 @@ void parseLine(){
   site=d["site"]|-1;
   int total=max(0,d["commits"]|0);
   if(game.lastTotal!=(uint32_t)total){
-    bool earned=countCommits(game,total);
+    int old=commits;bool earned=countCommits(game,total);
     commits=game.commits;
     if(earned && online){
-      experience=min(9999,experience+5);reward=true;awardAt=now;say("Commit! +5 XP");
-    }
-    saveProgress();
+      award(Guild::Commit,old,commits);reward=true;awardAt=now;
+    }else saveProgress();
   }
   String next=d["activity"]|"off";
-  if(online && now-lastSample<=3000 && (activity=="code" || activity=="shell")){
+  if(online && !sceneDemo && now-lastSample<=3000 && (activity=="code" || activity=="shell")){
     activityTime+=now-lastSample;
-    if(activityTime>=60000){gainXP(1);activityTime-=60000;}
+    if(activityTime>=60000){award(Guild::Coding,0,0);activityTime-=60000;}
   }
+  sceneDemo=d["sceneDemo"]|false;
   activity=next;lastSample=now;
   pcTime=String(d["clock"]|"--:--").substring(0,5);
   cxQuestion=d["cxQuestion"]|false;
@@ -133,7 +148,7 @@ void button(){
       else {pending=true;released=now;}
     }
   }
-  if(pending && !down && now-released>310){pending=false;page=(page+1)%11;}
+  if(pending && !down && now-released>310){pending=false;page=(page+1)%PAGE_COUNT;}
 }
 void setup(){
   pinMode(9,INPUT_PULLUP);pinMode(4,OUTPUT);digitalWrite(4,HIGH);
@@ -155,7 +170,7 @@ void loop(){
     if(millis()-lastWeb>600000){stopAP();page=PET;}
   }
   if(focusing && now-focusAt>=1500000){
-    focusing=false;experience=min(9999,experience+10);sessions++;saveProgress();page=PET;say("25 min! A estirar.");
+    focusing=false;sessions++;award(Guild::Focus,sessions-1,sessions);page=PET;say("25 min! A estirar.");
   }
   if(rolling){decision=(now/80)%8;if(now-rollAt>1300){rolling=false;decision=esp_random()%8;}}
   static uint32_t lastDraw=0;

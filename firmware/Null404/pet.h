@@ -1,6 +1,5 @@
 #pragma once
 // Draw at 160x86. The display driver doubles each pixel in both axes.
-int petLevel(){return min(99,1+experience/20);}
 void deskMonitor(String mode){
   box(9,24,44,30,DARK);box(11,26,40,25,0x214b);
   box(28,54,6,5,MUTED);box(19,59,24,2,MUTED);
@@ -60,7 +59,7 @@ void glasses(int y){
 void room(){
   String mode=online?activity:"offline";
   bool snooze=mode=="sleep";
-  bool drinking=note.length() && now-noteAt<5500 && (note.startsWith("Cafe") || note.startsWith("Ahora"));
+  bool drinking=note.length() && now-noteAt<5500 && sipping;
   bool done=codex=="done" || claude=="done";
   bool party=reward || done;
   bool hot=online && cpu>=85;
@@ -77,6 +76,7 @@ void room(){
   box(137,20,2,24,DARK);box(125,32,28,2,DARK);
   box(0,61,160,5,0xa431);box(0,66,160,4,0x622c);
   deskMonitor(mode);
+  int badges=badgeCount();trophies(badges);
   if(snooze && !drinking && !party && !waiting) sleepingCat();
   else{
     bool keying=mode=="code" || mode=="shell" || mode=="git";
@@ -110,6 +110,7 @@ void room(){
         box(63+i*22,h,11,6,0x39cc);box(65+i*22,h+4,7,2,WHITE);
       }
     }
+    if(badges==9)crown(77,y-4);
     if(hot)for(int i=0;i<3;i++)box(55+i*3,29+(now/90+i*7)%17,2,4,BLUE);
     if(clutter)for(int i=0;i<5;i++)box(4+i%2*4,58-3*i,16,3,i%2?GOLD:WHITE);
   }
@@ -121,32 +122,23 @@ void room(){
   if(waiting)label(145,18,"!",GOLD,2);
   if(party)for(int i=0;i<18;i++)
     box((i*37+now/140)%158,15+(i*19+now/60)%44,3,3,i%2?GOLD:MINT);
-  bool alt=now/6500%2;
-  String s="Un bug salvaje aparece";
-  if(mode=="offline")s=alt?"Esperando USB...":"Doble clic para cafe";
-  else if(mode=="off")s="Actividad desactivada";
-  else if(mode=="code")s=alt?"Solo era un div...":"Un console.log y listo";
-  else if(mode=="shell")s=alt?"sudo dame cafe":"Eso compila, seguro";
-  else if(mode=="web")s=alt?"Otra tab mas?":"Leyendo la doc, eh?";
-  else if(mode=="chat")s=alt?"Tienes un minutito?":"Estabas en mute";
-  else if(mode=="ai")s=alt?"Senior Prompt Engineer":"Consultando al oraculo";
-  else if(mode=="music")s="Lo-fi para compilar";
-  else if(mode=="git")s="Que nadie toque main";
-  else if(mode=="art")s="Dos pixeles a la izq.";
-  else if(mode=="rest")s="Pausa para cafe";
-  else if(snooze)s="Zzz... sin incidencias";
-  else s=alt?"Ya es viernes?":"Doble clic para cafe";
+  Mood mood=mode=="offline"?Unplugged:mode=="off"?Quiet:mode=="code"?Editor:
+    mode=="shell"?Terminal:mode=="web"?Browser:mode=="chat"?Call:mode=="ai"?Oracle:
+    mode=="music"?Playlist:mode=="git"?Branch:mode=="art"?Canvas:mode=="rest"?BreakTime:
+    snooze?Asleep:Desk;
   if(!snooze){
-    if(night && alt)s="A estas horas, jefe?";
-    if(clutter)s="RAM llena. Otra tab?";
-    if(hot)s="CPU caliente. Socorro!";
-    if(busy)s="Hoy programa la IA";
-    if(done)s="Turno listo. Revisalo!";
-    if(failed)s="En mi maquina funciona";
+    if(night && now/8500%4==1)mood=Late;
+    if(now/8500%9==6)mood=Curious;
+    if(clutter)mood=Memory;
+    if(hot)mood=Heat;
+    if(busy)mood=Helping;
+    if(done)mood=Finished;
+    if(failed)mood=Broken;
   }
+  String s=petLine(mood);
   if(note.length() && now-noteAt<5500)s=note;
   if(waiting)s=cxQuestion?"Codex te pregunta!":"La IA pide permiso!";
   center(74,s,failed?RED:waiting?GOLD:MINT);
-  label(47,3,"LV"+String(petLevel()),GOLD);
-  bar(76,4,38,(experience%20)*5,MINT);
+  label(47,3,"NV"+String(petLevel()),GOLD);
+  bar(76,4,38,petLevel()==99?100:(experience%20)*5,MINT);
 }
