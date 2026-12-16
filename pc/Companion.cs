@@ -42,6 +42,37 @@ class Companion : ApplicationContext {
             default: return "";
         }
     }
+    static void Examples() {
+        string cmd="\""+Installed.Replace('\\','/')+"\"";
+        foreach(string agent in new[]{"codex","claude"}) {
+            var hooks=new Dictionary<string,object>();
+            foreach(string name in new[]{"UserPromptSubmit","PermissionRequest","PreToolUse","PostToolUse","Stop"})
+                hooks[name]=new[]{new { hooks=new[]{new {type="command",command=cmd+" --hook "+agent}}}};
+            File.WriteAllText(Path.Combine(Root,agent+".example.json"),Json.Serialize(new {hooks=hooks}));
+        }
+        File.WriteAllText(Path.Combine(Root,"usage.example.json"),Json.Serialize(new {
+            statusLine=new {type="command",command=cmd+" --usage"}
+        }));
+    }
+    static int Number(object value, params string[] keys) {
+        foreach(string key in keys) {
+            var d=value as Dictionary<string,object>;
+            if(d==null || !d.TryGetValue(key,out value)) return -1;
+        }
+        return value==null?-1:Convert.ToInt32(value);
+    }
+    static int[] Usage(object data) {
+        return new[]{Number(data,"context_window","total_input_tokens"),
+            Number(data,"context_window","total_output_tokens"),
+            Number(data,"rate_limits","five_hour","used_percentage")};
+    }
+    static int[] ReadUsage() {
+        string file=Path.Combine(Root,"usage.json");
+        if(File.Exists(file) && (DateTime.UtcNow-File.GetLastWriteTimeUtc(file)).TotalMinutes<30) {
+            try {var u=Json.Deserialize<int[]>(File.ReadAllText(file));if(u.Length==3)return u;} catch {}
+        }
+        return new[]{-1,-1,-1};
+    }
     static void Hook(string agent) {
         if(agent!="codex" && agent!="claude") return;
         var data=Json.Deserialize<Dictionary<string,object>>(Console.In.ReadToEnd());
@@ -115,9 +146,10 @@ class Companion : ApplicationContext {
             GlobalMemoryStatusEx(ref mem);
             string a=State("codex"), b=State("claude");
             int cpu=Cpu();
+            int[] usage=ReadUsage();
             port.DiscardInBuffer();
             port.WriteLine(Json.Serialize(new {v=1,cpu=cpu,ram=mem.load,clock=DateTime.Now.ToString("HH':'mm"),
-                codex=a,claude=b,site=site,commits=CommitCount()}));
+                codex=a,claude=b,site=site,commits=CommitCount(),usage=usage}));
             icon.Text=String.Format("404 | {0} | CPU {1}% | RAM {2}%",chosen,cpu,mem.load);
         } catch {ClosePort(); icon.Text="404 | Esperando "+chosen;}
     }
@@ -154,11 +186,17 @@ class Companion : ApplicationContext {
     }
     [STAThread] static int Main(string[] args) {
         if(args.Length==1 && args[0]=="--test")
-            return EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" ? 0 : 1;
+            return EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
+                Usage(Json.DeserializeObject("{\"context_window\":{\"total_input_tokens\":123},\"rate_limits\":{\"five_hour\":{\"used_percentage\":40}}}")).SequenceEqual(new[]{123,-1,40}) ? 0 : 1;
         Directory.CreateDirectory(Root);
         if(args.Length>0) {
             try {
                 if(args.Length==2 && args[0]=="--hook") Hook(args[1]);
+                if(args[0]=="--usage") {
+                    int[] u=Usage(Json.DeserializeObject(Console.In.ReadToEnd()));
+                    File.WriteAllText(Path.Combine(Root,"usage.json"),Json.Serialize(u));
+                    Console.Write("404 | IN "+u[0]+" OUT "+u[1]);
+                }
                 if(args[0]=="--commit") File.AppendAllText(Path.Combine(Root,"commits.txt"),"+\n");
             } catch {} // No bloquear Git ni al agente por un fallo del accesorio.
             return 0;
@@ -174,7 +212,7 @@ class Companion : ApplicationContext {
                     File.Copy(Application.ExecutablePath,Installed,true);
                     dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                     dynamic link=shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"404 Developer Companion.lnk"));
-                    link.TargetPath=Installed;link.Save();
+                    link.TargetPath=Installed;link.Save();Examples();
                 } catch(Exception ex) {MessageBox.Show(ex.Message);return 1;}
             }
             Application.Run(new Companion());

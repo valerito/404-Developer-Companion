@@ -1,0 +1,44 @@
+"""Check both ESP images, flash layout and the actual embedded Windows payload."""
+from pathlib import Path
+import struct
+import hashlib
+import re
+import subprocess
+import sys
+
+repo = Path(__file__).resolve().parents[1]
+dist = repo / 'dist'
+image = (dist / 'Null404.bin').read_bytes()
+setup = (dist / 'Null404-Setup.exe').read_bytes()
+assert len(image) <= 4 * 1024**2
+assert setup.startswith(b'MZ')
+assert image[0x8000:0x8002] == b'\xaa\x50'
+
+def verify(start, limit):
+    assert image[start] == 0xe9 and image[start+12:start+14] == b'\r\x00'
+    assert image[start+23] == 1
+    pos = start+24
+    checksum = 0xef
+    for _ in range(image[start+1]):
+        length = struct.unpack_from('<I',image,pos+4)[0]
+        pos += 8
+        assert pos+length < limit
+        for b in image[pos:pos+length]:
+            checksum ^= b
+        pos += length
+    end = (pos//16+1)*16
+    assert image[end-1] == checksum
+    assert image[end:end+32] == hashlib.sha256(image[start:end]).digest()
+    assert end+32 <= limit
+    print(hex(start), 'ESP32-C6 checksum and validation hash OK')
+    return image[start:end]
+
+verify(0,0x8000)
+app = verify(0x10000,0x310000)
+assert setup in app
+assert hashlib.sha256(setup).hexdigest().encode() in app
+assert b'%%SHA%%' not in app
+assert b'function GifReader' in app
+if sys.platform == 'win32':
+    subprocess.run([dist/'Null404-Setup.exe','--test'],check=True,timeout=10)
+print('Embedded Windows executable and panel digest OK')

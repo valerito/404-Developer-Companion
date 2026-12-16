@@ -1,0 +1,6 @@
+/build/
+/firmware/Null404/assets.h
+*.user
+.vscode/
+.idea/
+__pycache__/
