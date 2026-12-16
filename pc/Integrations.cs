@@ -151,7 +151,7 @@ internal static class Integrations {
                 e.Message:"Revisa el formato del archivo de ajustes.")+" Puedes reintentarlo desde la bandeja.";
         }
     }
-    internal static bool Prompt(bool setup,out bool codex,out bool claude,out bool usage) {
+    internal static bool Prompt(bool setup,out bool codex,out bool claude,out bool usage,out bool observe) {
         using(var form=new Form()){
             form.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             form.Text="404  /  Developer Companion";
@@ -173,13 +173,18 @@ internal static class Integrations {
             var c=new CheckBox{AutoSize=true,Checked=true,Text="Mostrar cuota si no tienes línea de estado en Claude Code"};
             b.CheckedChanged+=(s,e)=>c.Enabled=b.Checked;
             flow.Controls.AddRange(new Control[]{a,b,c});
+            var observer=new CheckBox{AutoSize=true,Checked=true,Text="Avisos de escritorio de ChatGPT, Codex y Claude"};
+            if(setup && !File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Null404","desktop-alerts.txt"))){
+                flow.Controls.Add(observer);
+                flow.Controls.Add(new Label{AutoSize=true,MaximumSize=new Size(440,0),Text="Consulta los botones accesibles de esas aplicaciones en Windows. Los avisos de escritorio se resuelven en el PC."});
+            }
             var accept=new Button{Text=setup?"Instalar":"Conectar",AutoSize=true,DialogResult=DialogResult.OK};
             var cancel=new Button{Text="Cancelar",AutoSize=true,DialogResult=DialogResult.Cancel};
             var buttons=new FlowLayoutPanel{AutoSize=true,WrapContents=false,Margin=new Padding(0,14,0,0)};
             buttons.Controls.AddRange(new Control[]{accept,cancel});flow.Controls.Add(buttons);
             form.AcceptButton=accept;form.CancelButton=cancel;
             bool ok=form.ShowDialog()==DialogResult.OK;
-            codex=a.Checked;claude=b.Checked;usage=claude && c.Checked;
+            codex=a.Checked;claude=b.Checked;usage=claude && c.Checked;observe=setup && observer.Checked;
             return ok;
         }
     }

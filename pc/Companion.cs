@@ -112,6 +112,7 @@ partial class Companion : ApplicationContext {
             } catch { site=0; } finally {checking=false;}
         });
     }
+    readonly DesktopAlerts desktop=new DesktopAlerts(Root);
     readonly NotifyIcon icon=new NotifyIcon();
     readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
     SerialPort port;
@@ -131,6 +132,7 @@ partial class Companion : ApplicationContext {
     }
     void ClosePort() {
         if(port!=null) {try {port.Dispose();}catch{} port=null;}
+        desktop.Connected(false);
         ready=false; boardV2=false; buffer="";lock(gate){enabled=false;}
         Finish(shown,"");
     }
@@ -159,6 +161,11 @@ partial class Companion : ApplicationContext {
             var mem=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
             GlobalMemoryStatusEx(ref mem);
             string a=State("codex"), b=State("claude");
+            desktop.Connected(true);
+            int attention=desktop.Pending();
+            // The desktop card only changes the advisory state. It cannot issue a BOOT request.
+            if((attention&DesktopAlerts.Codex)!=0)a="approval";
+            if((attention&DesktopAlerts.Claude)!=0)b="approval";
             int cpu=Cpu();
             int[] usage=ReadUsage();
             string scene=Scene();
@@ -181,6 +188,9 @@ partial class Companion : ApplicationContext {
         Microsoft.Win32.SystemEvents.SessionSwitch+=Activity.Session;
         icon.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         new Thread(Listen){IsBackground=true}.Start();
+        var observer=new Thread(desktop.Run){IsBackground=true};
+        observer.SetApartmentState(ApartmentState.MTA);
+        observer.Start();
         icon.Text="404 | Elige el puerto USB";
         var menu=new ContextMenuStrip();
         menu.Opening+=(s,e)=>{
@@ -200,13 +210,22 @@ partial class Companion : ApplicationContext {
             };
             menu.Items.Add(toggle);
             menu.Items.Add(demo<0?"Probar animaciones (44 s)":"Detener prueba",null,(o,args)=>{demo=demo<0?0:-1;});
+            var alerts=new ToolStripMenuItem("Avisos de escritorio");
+            var chat=new ToolStripMenuItem("ChatGPT y Codex"){Checked=(desktop.Selected&DesktopAlerts.Codex)!=0};
+            var claudeDesktop=new ToolStripMenuItem("Claude"){Checked=(desktop.Selected&DesktopAlerts.Claude)!=0};
+            chat.Click+=(o,args)=>desktop.Set(desktop.Selected^DesktopAlerts.Codex);
+            claudeDesktop.Click+=(o,args)=>desktop.Set(desktop.Selected^DesktopAlerts.Claude);
+            alerts.DropDownItems.Add(chat);alerts.DropDownItems.Add(claudeDesktop);
+            alerts.DropDownItems.Add(desktop.Summary).Enabled=false;
+            alerts.DropDownItems.Add("Solo aviso · decide en el PC").Enabled=false;
+            menu.Items.Add(alerts);
             menu.Items.Add("Probar permiso con BOOT",null,(o,args)=>BeginTest());
             var button=new ToolStripMenuItem("Permisos reales con BOOT"){Checked=File.Exists(ButtonPath)};
             button.Click+=(o,args)=>SetButton(!button.Checked);
             menu.Items.Add(button);
             menu.Items.Add("Conectar agentes…",null,(o,args)=>{
-                bool codex,claude,usage;
-                if(Integrations.Prompt(false,out codex,out claude,out usage))
+                bool codex,claude,usage,observe;
+                if(Integrations.Prompt(false,out codex,out claude,out usage,out observe))
                     Integrations.Connect(Installed,codex,claude,usage);
             });
             menu.Items.Add("Buscar a Null por USB",null,(o,args)=>{
@@ -228,7 +247,7 @@ partial class Companion : ApplicationContext {
     }
     [STAThread] static int Main(string[] args) {
         if(args.Length==1 && args[0]=="--test")
-            return Decision("")=="" && Decision("allow").Contains("allow") && Decision("deny").Contains("deny") && !ValidPress("BTN other allow","current") && ValidPress("BTN current deny","current") && Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
+            return Decision("")=="" && Decision("allow").Contains("allow") && Decision("deny").Contains("deny") && !ValidPress("BTN other allow","current") && ValidPress("BTN current deny","current") && DesktopAlerts.Test() && Activity.Test() && EventState("PermissionRequest")=="approval" && EventState("Stop")=="done" && EventState("ignored")=="" &&
                 Usage(Json.DeserializeObject("{\"context_window\":{\"total_input_tokens\":123},\"rate_limits\":{\"five_hour\":{\"used_percentage\":40}}}")).SequenceEqual(new[]{123,-1,40}) ? 0 : 1;
         Directory.CreateDirectory(Root);
         if(args.Length>0) {
@@ -249,13 +268,15 @@ partial class Companion : ApplicationContext {
         using(var mutex=new Mutex(true,@"Local\Null404.Tray",out first)) {
             if(!first) { MessageBox.Show("Null ya está en la bandeja. Sal de la aplicación antes de actualizar.");return 0;}
             if(!Application.ExecutablePath.Equals(Installed,StringComparison.OrdinalIgnoreCase)) {
-                bool codex,claude,usage;
-                if(!Integrations.Prompt(true,out codex,out claude,out usage))return 0;
+                bool codex,claude,usage,observe;
+                if(!Integrations.Prompt(true,out codex,out claude,out usage,out observe))return 0;
                 try {
                     File.Copy(Application.ExecutablePath,Installed,true);
                     dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                     dynamic link=shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"404 Developer Companion.lnk"));
                     link.TargetPath=Installed;link.IconLocation=Installed+",0";link.Save();
+                    var observer=new DesktopAlerts(Root);
+                    if(!File.Exists(Path.Combine(Root,"desktop-alerts.txt")))observer.Set(observe?3:0);
                     Integrations.Connect(Installed,codex,claude,usage);
                 } catch(Exception ex) {MessageBox.Show(ex.Message);return 1;}
             }

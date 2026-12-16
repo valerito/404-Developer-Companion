@@ -90,6 +90,14 @@ Para actualizar desde la versión anterior, vuelve a ejecutar el instalador o us
 
 La prueba opcional [Probar-BOOT.cmd](tests/Probar-BOOT.cmd) usa dos entradas simuladas con los hooks instalados, sin iniciar los agentes. Abre 404 y habilita antes el botón para peticiones reales. La prueba muestra la respuesta JSON al aceptar la primera y rechazar la segunda. No ejecuta la operación de ejemplo.
 
+## Avisos de Claude y ChatGPT de escritorio
+
+Los diálogos para usar aplicaciones de Windows pueden aparecer sin emitir eventos de los agentes. En la instalación puedes activar **Avisos de escritorio**. En la bandeja, abre ese submenú para activar o desactivar Claude y ChatGPT/Codex por separado. La detección funciona con el USB conectado y la sesión desbloqueada.
+
+404 consulta los nombres accesibles de los botones en ventanas visibles de esos procesos cada segundo y medio. Busca en una misma ventana combinaciones como «Rechazar» y «Permitir en esta sesión», o «Denegar» y «Permitir esta conversación». También reconoce variantes en inglés. No toma capturas, lee mensajes ni pulsa botones. A la placa se le envía el estado de atención del agente. ChatGPT usa el indicador CODEX. El aviso desaparece unos segundos después de que dejen de detectarse los botones.
+
+El LED parpadea en ámbar y la pantalla muestra **Revisa el PC**. La decisión se toma en la ventana original. El botón BOOT solo puede resolver solicitudes recibidas por el canal de hooks con el código de verificación. Si la aplicación oculta el diálogo, cambia los textos o no expone botones accesibles, puede no detectarse. La indicación OK en el submenú solo significa que se encontraron botones en la ventana, no que todos sus diálogos sean accesibles.
+
 ## Conexión automática de los agentes
 
 Con las opciones predeterminadas, el instalador añade cinco eventos de actividad por agente. No necesitas copiar ejemplos, editar JSON ni utilizar la terminal para seleccionar el puerto. Para reintentar la conexión o añadir otro agente, abre **Conectar agentes…** en la bandeja. Desmarcar una opción omite su configuración en esa ejecución. No elimina las integraciones existentes.
