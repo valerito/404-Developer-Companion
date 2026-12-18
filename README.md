@@ -2,6 +2,19 @@
 
 **Null, un gato de escritorio para quien solo iba a cambiar un color.** Versión Devagotchi para la Waveshare ESP32-C6-LCD-1.47 y Windows 10/11 con .NET Framework 4.8. La presentación del primer arranque dura 28 segundos. Las siete comprobaciones aparecen cada dos segundos y la lista queda completa algo más de tres segundos. El diagnóstico de CSS, el porcentaje de IA y la descarga de un becario son una broma dibujada en la pantalla. No se analiza el PC.
 
+## Instalar 404 en Windows con Web Serial
+
+**[https://nullusb.compsaonline-3283.chatgpt.site](https://nullusb.compsaonline-3283.chatgpt.site)**
+
+Si ya tienes a Null con el firmware instalado, solo necesitas un cable USB de datos y Chrome o Edge en el PC. El instalador está en la memoria de la placa. Puedes dejar la microSD fuera y seguir conectado a tu WiFi habitual.
+
+1. Conecta Null al PC. Si 404 ya está abierto, haz clic derecho en el gato junto al reloj y elige **Salir** para liberar el puerto.
+2. Abre el enlace de arriba, pulsa **Conectar con Null** y selecciona el puerto de la placa.
+3. Null irá sacando el archivo de la caja a medida que se lea por USB. Cuando veas **SHA-256 ✓**, pulsa **Guardar instalador**.
+4. Abre `Null404-Setup.exe` y pulsa **Instalar**. Tras la instalación, busca **USB verificado** en el menú del gato.
+
+¿Sin Internet? Usa el [HTML local o la WiFi de la placa](#primera-conexión). Si partes de una placa nueva, empieza por [Preparar el regalo](#preparar-el-regalo).
+
 ## Actualizar una placa con 404
 
 Cierra 404 con **Salir** en la bandeja. Si tienes una versión anterior de este repositorio, usa la imagen de aplicación a partir de **0x10000**. Así se conservan los datos de la placa y la marca del primer arranque. No borres la flash. Comprueba el COM y sustituye COM7 por el tuyo.
@@ -95,12 +108,15 @@ La primera actualización recupera los valores disponibles de la antigua NVS. En
 
 ## Primera conexión
 
-### Instalación por cable
+### Cómo funciona Web Serial
 
-Abre **https://nullusb.compsaonline-3283.chatgpt.site** en el PC. La dirección aparece en la tarjeta y en **INSTALAR** tras la presentación o tras unos segundos al encender sin 404. La web solo contiene el lector. El instalador se lee directamente de Null. Si ya tienes [Instalar-404.html](dist/Instalar-404.html), funciona también sin Internet. Al cambiar el instalador, vuelve a publicar únicamente ese HTML regenerado como index.html para que coincidan el tamaño y la huella. El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/usb-serial-jtag-console.html) funciona como puerto serie. La página no aparecerá como unidad USB al conectar la placa.
+La pantalla **INSTALAR** y la [tarjeta imprimible](tarjeta.html) muestran [la dirección del lector USB](https://nullusb.compsaonline-3283.chatgpt.site). En el primer arranque aparece tras la presentación. Si la presentación ya se vio, espera unos ocho segundos sin tocar BOOT y con la aplicación de Windows cerrada.
 
-1. Conecta Null con un cable de datos. Cierra los monitores serie y, si ya está instalado, sal de 404 desde el icono del gato. Abre el enlace o el HTML local en Chrome o Edge de escritorio.
-2. Pulsa **Conectar con Null** y selecciona su puerto USB. Al terminar la lectura pulsa **Guardar instalador**. La página libera el puerto antes de ofrecerte **Null404-Setup.exe**. La suma SHA-256 debe coincidir con la incluida en el HTML de confianza. El instalador carece de firma digital. Respeta las políticas del equipo.
+El [USB nativo del C6](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/usb-serial-jtag-console.html) funciona como puerto serie. Por eso no aparece una unidad de disco en el Explorador. El navegador pide permiso para leer el instalador de la placa y libera el puerto antes de ofrecer el archivo. El instalador carece de firma digital. Respeta las políticas del equipo.
+
+- **Puerto ocupado o ausente.** Cierra 404 y los monitores serie. Comprueba el cable de datos y el puerto COM en el Administrador de dispositivos. Vuelve a pulsar **Conectar con Null**.
+- **Sin Internet.** Si tienes una copia de [Instalar-404.html](dist/Instalar-404.html), ábrela desde el disco con Chrome o Edge y sigue los [pasos de instalación](#instalar-404-en-windows-con-web-serial).
+- **Versión o huella incorrecta.** La página descarta el archivo si falla la comprobación. Usa el HTML de la misma versión que el firmware o descarga el instalador por la WiFi de Null.
 
 ### Alternativa por WiFi
 
@@ -224,7 +240,7 @@ python tests/check.py
 
 El script compila por separado la aplicación de bandeja, el desinstalador y el instalador. Comprueba en una carpeta temporal la instalación, la activación y desactivación del inicio automático y la retirada de los accesos. Incorpora el panel y el instalador con ambos ejecutables en `assets.h` y compila para ESP32C6 Dev Module con USB CDC activo y partición Huge APP. Para usar Arduino IDE, ejecuta primero `.\tools\build.ps1 -AssetsOnly` y abre `firmware/Null404/Null404.ino` con las mismas opciones. El panel incorpora [omggif 1.0.10](https://github.com/deanm/omggif) con su licencia incluida en web/omggif.js.
 
-El paso `python tools/assets.py` genera tanto el HTML autónomo como los recursos de la placa a partir del mismo instalador. Mantén sincronizados el HTML publicado y el instalador del firmware. El cliente solo solicita metadatos y bloques del instalador en flash, con el identificador de arranque de Null. Cada bloque lleva su posición y CRC-32. La comprobación final usa el SHA-256 fijado en el HTML. Si no coincide se descartan los datos. El servidor aloja la página. La transferencia del ejecutable es local y el navegador no lo ejecuta.
+El paso `python tools/assets.py` genera tanto el HTML autónomo como los recursos de la placa a partir del mismo instalador. Si cambia el ejecutable, regenera los recursos, compila el firmware y publica el nuevo `dist/Instalar-404.html` como `index.html` en la misma URL. Comprueba que coincidan el tamaño y el SHA-256 del instalador en la placa y en el lector. El cliente solo solicita metadatos y bloques del instalador en flash, con el identificador de arranque de Null. Cada bloque lleva su posición y CRC-32. La comprobación final usa el SHA-256 fijado en el HTML. Si no coincide se descartan los datos. El servidor aloja la página. La transferencia del ejecutable es local y el navegador no lo ejecuta.
 
 `node tests/usb.js` ejecuta el cliente del HTML generado con puertos simulados. Para comprobar los bytes con una placa física cierra 404, instala pyserial y usa `node tests/usb.js --port COM10` con el puerto correcto. Esta comprobación emplea un puente de pruebas de solo lectura y compara el archivo completo con el de dist. Comprueba el selector de permisos y la descarga en un navegador por separado.
 
